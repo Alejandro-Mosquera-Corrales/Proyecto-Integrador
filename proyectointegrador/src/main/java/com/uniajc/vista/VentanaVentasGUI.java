@@ -4,6 +4,7 @@ package com.uniajc.vista;
 import com.uniajc.controlador.ControladorCliente;
 import com.uniajc.controlador.ControladorInventario;
 import com.uniajc.controlador.ControladorVenta;
+import com.uniajc.dao.AdministracionDAO.Registro;
 import com.uniajc.modelo.*;
 
 import javax.swing.*;
@@ -92,6 +93,9 @@ public class VentanaVentasGUI extends JFrame {
     private void cargarVentas() {
         try {
             List<Venta> ventas = ctrlVenta.listarVentas();
+            tablaVentas.clearSelection();
+            idVentaSeleccionada = 0;
+            lblSeleccion.setText("Selecciona una venta para consultar su saldo.");
             modeloVentas.setRowCount(0);
             DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
             for (Venta v : ventas) {
@@ -246,6 +250,40 @@ public class VentanaVentasGUI extends JFrame {
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
+    private void gestionarPagos() {
+        try {
+            int idVenta = AccionesAdministradorGUI.idSeleccionado(tablaVentas);
+            var modeloPagos = new DefaultTableModel(new String[]{"ID", "Fecha", "Monto", "Referencia"}, 0) {
+                @Override
+                public boolean isCellEditable(int fila, int columna) { return false; }
+            };
+            JTable tablaPagos = new JTable(modeloPagos);
+            EstiloGUI.configurarTabla(tablaPagos);
+            Runnable cargarPagos = () -> {
+                try {
+                    var pagos = ctrlVenta.listarPagosPorVenta(idVenta);
+                    modeloPagos.setRowCount(0);
+                    for (Pago pago : pagos) {
+                        modeloPagos.addRow(new Object[]{pago.getIdPago(), pago.getFechaPago(),
+                                pago.getMontoPago(), pago.getReferenciaPago()});
+                    }
+                } catch (java.sql.SQLException ex) {
+                    JOptionPane.showMessageDialog(tablaPagos, MensajesUsuario.error(ex), "No se pudieron cargar los pagos", JOptionPane.ERROR_MESSAGE);
+                }
+            };
+            cargarPagos.run();
+            JDialog dialogo = new JDialog(this, "Pagos de la venta #" + idVenta, true);
+            dialogo.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dialogo.setContentPane(AccionesAdministradorGUI.conEliminar(EstiloGUI.marcoTabla(tablaPagos),
+                    usuario, tablaPagos, Registro.PAGO, () -> { cargarPagos.run(); cargarVentas(); }));
+            dialogo.setSize(670, 350);
+            dialogo.setLocationRelativeTo(this);
+            dialogo.setVisible(true);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Pagos", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private void initComponents() {
         setTitle("Mobilia Haus - Ventas, Pagos y Comprobantes");
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
@@ -280,7 +318,14 @@ public class VentanaVentasGUI extends JFrame {
             }
         });
         EstiloGUI.anchos(tablaVentas, 32, 120, 112, 63, 62, 56, 62, 61, 75, 90, 86);
-        tabsIzquierda.addTab("Historial de Ventas Registradas", EstiloGUI.icono("carrito", EstiloGUI.VERDE, 17), EstiloGUI.marcoTabla(tablaVentas));
+        JButton btnGestionarPagos = new JButton("Gestionar pagos");
+        EstiloGUI.prepararBoton(btnGestionarPagos, false);
+        btnGestionarPagos.setEnabled(false);
+        tablaVentas.getSelectionModel().addListSelectionListener(e -> btnGestionarPagos.setEnabled(tablaVentas.getSelectedRow() >= 0));
+        btnGestionarPagos.addActionListener(e -> gestionarPagos());
+        tabsIzquierda.addTab("Historial de Ventas Registradas", EstiloGUI.icono("carrito", EstiloGUI.VERDE, 17),
+                AccionesAdministradorGUI.conEliminar(EstiloGUI.marcoTabla(tablaVentas),
+                        usuario, tablaVentas, Registro.VENTA, this::recargarTodo, btnGestionarPagos));
 
         String[] colsC = {"ID Prod", "Producto", "Cantidad", "Precio Unit.", "Subtotal Línea"};
         modeloCarrito = new DefaultTableModel(colsC, 0) {

@@ -1,6 +1,8 @@
 // Autor: Jahel Gutiérrez | Commit 6: Ventana Swing de Kardex, Solicitudes de Movimiento y Autorizacion (RF-07 a RF-17, RN-01 a RN-05)
 package com.uniajc.vista;
 
+import com.uniajc.dao.AdministracionDAO.Registro;
+
 import com.uniajc.controlador.ControladorInventario;
 import com.uniajc.controlador.ControladorProveedor;
 import com.uniajc.modelo.*;
@@ -219,7 +221,8 @@ public class VentanaInventarioGUI extends JFrame {
             }
         });
         EstiloGUI.anchos(tablaKardex, 32, 124, 116, 95, 64, 44, 50, 52, 94, 112, 120);
-        tabs.addTab("Movimientos de Kardex", EstiloGUI.icono("inventario", EstiloGUI.VERDE, 17), EstiloGUI.marcoTabla(tablaKardex));
+        tabs.addTab("Movimientos de Kardex", EstiloGUI.icono("inventario", EstiloGUI.VERDE, 17), AccionesAdministradorGUI.conEliminar(EstiloGUI.marcoTabla(tablaKardex),
+                usuario, tablaKardex, Registro.MOVIMIENTO, this::recargarTodo));
 
         String[] colsAlertas = {"ID Prod", "Producto", "Categoría", "Stock Actual", "Stock Mínimo", "Estado"};
         modeloAlertas = new DefaultTableModel(colsAlertas, 0) {
@@ -228,7 +231,8 @@ public class VentanaInventarioGUI extends JFrame {
         };
         tablaAlertas = new JTable(modeloAlertas);
         EstiloGUI.configurarTabla(tablaAlertas);
-        tabs.addTab("Alertas de Stock Bajo", EstiloGUI.icono("lista", EstiloGUI.VERDE, 17), EstiloGUI.marcoTabla(tablaAlertas));
+        tabs.addTab("Alertas de Stock Bajo", EstiloGUI.icono("lista", EstiloGUI.VERDE, 17), AccionesAdministradorGUI.conEliminar(EstiloGUI.marcoTabla(tablaAlertas),
+                usuario, tablaAlertas, Registro.PRODUCTO, this::recargarTodo));
 
         // Panel Derecho con Solicitud + Autorización
         JPanel panelDerecho = new JPanel();

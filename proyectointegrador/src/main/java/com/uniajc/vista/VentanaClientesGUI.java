@@ -1,6 +1,9 @@
 // Autor: Jahel Gutiérrez | Commit 6: Ventana Swing para gestion de Clientes con validacion de documento unico (RF-03)
 package com.uniajc.vista;
 
+import com.uniajc.dao.AdministracionDAO.Registro;
+import com.uniajc.dao.AdministracionDAO;
+
 import com.uniajc.controlador.ControladorCliente;
 import com.uniajc.modelo.Cliente;
 import com.uniajc.modelo.Usuario;
@@ -118,6 +121,30 @@ public class VentanaClientesGUI extends JFrame {
         txtDireccion.setText(modeloTabla.getValueAt(mf, 6) != null ? String.valueOf(modeloTabla.getValueAt(mf, 6)) : "");
     }
 
+    private void actualizarCliente() {
+        try {
+            int id = AccionesAdministradorGUI.idSeleccionado(tablaDatos);
+            String documento = txtDocumento.getText().trim();
+            String nombre = txtNombre.getText().trim();
+            String apellido = txtApellido.getText().trim();
+            if (documento.isEmpty() || nombre.isEmpty() || apellido.isEmpty()) {
+                throw new IllegalArgumentException("El documento, el nombre y el apellido son obligatorios.");
+            }
+            boolean actualizado = new AdministracionDAO().actualizarCliente(usuario.getIdUsuario(), id,
+                    documento, nombre, apellido, txtTelefono.getText().trim(),
+                    txtCorreo.getText().trim(), txtDireccion.getText().trim());
+            limpiar();
+            cargarDatos();
+            JOptionPane.showMessageDialog(this, actualizado ? "Cliente actualizado." : "El cliente seleccionado ya no existe.");
+        } catch (java.sql.SQLException ex) {
+            String mensaje = "23505".equals(ex.getSQLState())
+                    ? "Ya existe un cliente con ese documento." : MensajesUsuario.error(ex);
+            JOptionPane.showMessageDialog(this, mensaje, "No se pudo actualizar el cliente", JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException | SecurityException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo actualizar el cliente", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private void limpiar() {
         txtNombre.setText("");
         txtApellido.setText("");
@@ -209,9 +236,17 @@ public class VentanaClientesGUI extends JFrame {
         btnLimpiar.addActionListener(e -> limpiar());
         btnRefrescar.addActionListener(e -> cargarDatos());
 
-        JPanel panelBtns = new JPanel(new GridLayout(3, 1, 6, 6));
+        JPanel panelBtns = new JPanel(new GridLayout(0, 1, 6, 6));
         panelBtns.setOpaque(false);
         panelBtns.add(btnGuardar);
+        if (AccionesAdministradorGUI.disponible(usuario)) {
+            JButton actualizar = new JButton("Actualizar cliente");
+            EstiloGUI.prepararBoton(actualizar, false);
+            actualizar.setEnabled(false);
+            tablaDatos.getSelectionModel().addListSelectionListener(e -> actualizar.setEnabled(tablaDatos.getSelectedRow() >= 0));
+            actualizar.addActionListener(e -> actualizarCliente());
+            panelBtns.add(actualizar);
+        }
         panelBtns.add(btnLimpiar);
         panelBtns.add(btnRefrescar);
 
@@ -223,7 +258,8 @@ public class VentanaClientesGUI extends JFrame {
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
         EstiloGUI.anchos(tablaDatos, 34, 96, 80, 102, 93, 160, 220);
-        panelCentro.add(EstiloGUI.marcoTabla(tablaDatos), BorderLayout.CENTER);
+        panelCentro.add(AccionesAdministradorGUI.conEliminar(EstiloGUI.marcoTabla(tablaDatos),
+                usuario, tablaDatos, Registro.CLIENTE, () -> { limpiar(); cargarDatos(); }), BorderLayout.CENTER);
         panelCentro.add(EstiloGUI.desplazarFormulario(panelForm), BorderLayout.EAST);
         panelCentro.add(lblSeleccion, BorderLayout.SOUTH);
 

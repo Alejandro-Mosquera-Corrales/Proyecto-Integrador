@@ -1,6 +1,8 @@
 // Autor: Jahel Gutiérrez | Commit 6: Ventana Swing para gestion de Proveedores (RF-04)
 package com.uniajc.vista;
 
+import com.uniajc.dao.AdministracionDAO.Registro;
+
 import com.uniajc.controlador.ControladorProveedor;
 import com.uniajc.modelo.Proveedor;
 import com.uniajc.modelo.Usuario;
@@ -227,7 +229,8 @@ public class VentanaProveedoresGUI extends JFrame {
         lblSeleccion = new JLabel("Seleccione un proveedor o registre uno nuevo.");
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
-        panelCentro.add(new JScrollPane(tablaDatos), BorderLayout.CENTER);
+        panelCentro.add(AccionesAdministradorGUI.conEliminar(new JScrollPane(tablaDatos),
+                usuario, tablaDatos, Registro.PROVEEDOR, () -> { limpiar(); cargarDatos(); }), BorderLayout.CENTER);
         panelCentro.add(panelForm, BorderLayout.EAST);
         panelCentro.add(lblSeleccion, BorderLayout.SOUTH);
 

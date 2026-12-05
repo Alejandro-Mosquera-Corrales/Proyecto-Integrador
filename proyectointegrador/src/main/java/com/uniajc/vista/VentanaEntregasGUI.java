@@ -1,6 +1,8 @@
 // Autor: Jahel Gutiérrez | Commit 6: Ventana Swing de Entregas a Domicilio con avance secuencial de estado (RF-19 a RF-21, RN-08)
 package com.uniajc.vista;
 
+import com.uniajc.dao.AdministracionDAO.Registro;
+
 import com.uniajc.controlador.ControladorAuth;
 import com.uniajc.controlador.ControladorEntrega;
 import com.uniajc.modelo.Entrega;
@@ -299,7 +301,8 @@ public class VentanaEntregasGUI extends JFrame {
         lblSeleccion = new JLabel("");
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
-        panelCentro.add(new JScrollPane(tablaEntregas), BorderLayout.CENTER);
+        panelCentro.add(AccionesAdministradorGUI.conEliminar(new JScrollPane(tablaEntregas),
+                usuario, tablaEntregas, Registro.ENTREGA, () -> { limpiar(); cargarEntregas(); }), BorderLayout.CENTER);
         panelCentro.add(panelForm, BorderLayout.EAST);
         panelCentro.add(lblSeleccion, BorderLayout.SOUTH);
 
