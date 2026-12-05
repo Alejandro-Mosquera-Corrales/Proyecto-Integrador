@@ -85,7 +85,7 @@ public class VentanaVentasGUI extends JFrame {
                 cmbProducto.addItem(p);
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al cargar clientes/productos: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al cargar clientes/productos: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -110,7 +110,7 @@ public class VentanaVentasGUI extends JFrame {
                 });
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al listar ventas: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al listar ventas: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -129,7 +129,7 @@ public class VentanaVentasGUI extends JFrame {
             if (!prod.hayStockSuficiente(cant)) {
                 JOptionPane.showMessageDialog(this,
                         "Stock insuficiente para '" + prod.getNombreProducto() + "'.\n"
-                        + "Disponible actual: " + prod.getStockDisponible() + " unidades (RN-06).",
+                        + "Disponible actual: " + prod.getStockDisponible() + " unidades.",
                         "Stock insuficiente", JOptionPane.WARNING_MESSAGE);
                 return;
             }
@@ -193,7 +193,7 @@ public class VentanaVentasGUI extends JFrame {
         } catch (NumberFormatException nfe) {
             JOptionPane.showMessageDialog(this, "Descuento e Impuesto deben ser valores numéricos válidos.", "Validación", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo registrar la venta", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "No se pudo registrar la venta", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -210,8 +210,8 @@ public class VentanaVentasGUI extends JFrame {
             boolean ok = ctrlVenta.registrarPago(idVentaSeleccionada, monto, metodo, ref, "Abono/Pago", usuario);
             if (ok) {
                 JOptionPane.showMessageDialog(this,
-                        "Pago por $" + monto + " aplicado exitosamente a la Venta #" + idVentaSeleccionada + " (RF-18).\n"
-                        + "El saldo pendiente se actualizó de forma atómica en PostgreSQL.");
+                        "Pago por $" + monto + " aplicado exitosamente a la Venta #" + idVentaSeleccionada + ".\n"
+                        + "Saldo pendiente actualizado.");
                 txtMontoPago.setText("");
                 txtReferenciaPago.setText("");
                 cargarVentas();
@@ -219,20 +219,20 @@ public class VentanaVentasGUI extends JFrame {
         } catch (NumberFormatException nfe) {
             JOptionPane.showMessageDialog(this, "Ingrese un monto de pago numérico válido.", "Validación", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al registrar pago", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Error al registrar pago", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void verComprobanteSeleccionado() {
         if (idVentaSeleccionada <= 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione una venta de la tabla para ver su comprobante (RF-11).", "Validación", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Seleccione una venta de la tabla para ver su comprobante.", "Validación", JOptionPane.WARNING_MESSAGE);
             return;
         }
         try {
             Venta v = ctrlVenta.buscarVentaPorId(idVentaSeleccionada);
             mostrarDialogoComprobante(v);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -249,48 +249,21 @@ public class VentanaVentasGUI extends JFrame {
     private void initComponents() {
         setTitle("Mobilia Haus - Ventas, Pagos y Comprobantes");
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        setSize(1200, 720);
-        setLocationRelativeTo(null);
 
-        JPanel panelFondo = new JPanel(new BorderLayout(0, 10));
-        panelFondo.setBackground(EstiloGUI.FONDO);
-
-        JPanel panelHeader = new JPanel(new BorderLayout());
-        panelHeader.setBackground(EstiloGUI.CAFE_OSCURO);
-        panelHeader.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-
-        JPanel panelMarca = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        panelMarca.setOpaque(false);
-        JLabel lblLogo = new JLabel();
-        EstiloGUI.ponerLogo(lblLogo, 48, 48);
-        JLabel lblMarca = new JLabel("Mobilia Haus");
-        lblMarca.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblMarca.setForeground(Color.WHITE);
-        panelMarca.add(lblLogo);
-        panelMarca.add(lblMarca);
-
-        String rolStr = usuario.getRol() != null ? usuario.getRol().getNombreRol() : "Sin rol";
-        JLabel lblUser = new JLabel("Usuario: " + usuario.getNombreCompleto() + " | Rol: " + rolStr);
-        lblUser.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblUser.setForeground(Color.WHITE);
-
-        panelHeader.add(panelMarca, BorderLayout.WEST);
-        panelHeader.add(lblUser, BorderLayout.EAST);
-        panelFondo.add(panelHeader, BorderLayout.NORTH);
+        JPanel panelFondo = EstiloGUI.fondo(false);
+        panelFondo.add(EstiloGUI.encabezado(usuario, false), BorderLayout.NORTH);
 
         JPanel panelCentro = new JPanel(new BorderLayout(14, 10));
-        panelCentro.setBackground(EstiloGUI.FONDO);
+        panelCentro.setOpaque(false);
         panelCentro.setBorder(BorderFactory.createEmptyBorder(6, 18, 14, 18));
 
-        JLabel lblTitulo = new JLabel("Gestión de Ventas, Carrito y Abonos (RF-10, RF-11, RF-18)");
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
-        panelCentro.add(lblTitulo, BorderLayout.NORTH);
+        JPanel lblTitulo = EstiloGUI.titulo("Gestión de Ventas, Carrito y Abonos", 27, null);
+
 
         tabsIzquierda = new JTabbedPane();
-        tabsIzquierda.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        EstiloGUI.prepararPestanas(tabsIzquierda);
 
-        String[] colsV = {"ID Venta", "Fecha", "Cliente", "Tipo", "Subtotal", "Descuento", "Impuesto", "Total", "Saldo Pendiente", "Estado", "Vendedor"};
+        String[] colsV = {"ID", "Fecha", "Cliente", "Tipo", "Subtotal", "Descto.", "Impuesto", "Total", "Saldo Pend.", "Estado", "Vendedor"};
         modeloVentas = new DefaultTableModel(colsV, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -306,7 +279,8 @@ public class VentanaVentasGUI extends JFrame {
                 lblSeleccion.setText("Venta seleccionada: #" + idVentaSeleccionada + " | Saldo pendiente: $" + saldo);
             }
         });
-        tabsIzquierda.addTab("Historial de Ventas Registradas", new JScrollPane(tablaVentas));
+        EstiloGUI.anchos(tablaVentas, 32, 120, 112, 63, 62, 56, 62, 61, 75, 90, 86);
+        tabsIzquierda.addTab("Historial de Ventas Registradas", EstiloGUI.icono("carrito", EstiloGUI.VERDE, 17), EstiloGUI.marcoTabla(tablaVentas));
 
         String[] colsC = {"ID Prod", "Producto", "Cantidad", "Precio Unit.", "Subtotal Línea"};
         modeloCarrito = new DefaultTableModel(colsC, 0) {
@@ -315,13 +289,12 @@ public class VentanaVentasGUI extends JFrame {
         };
         tablaCarrito = new JTable(modeloCarrito);
         EstiloGUI.configurarTabla(tablaCarrito);
-        tabsIzquierda.addTab("Detalle de Venta en Construcción (Carrito)", new JScrollPane(tablaCarrito));
+        tabsIzquierda.addTab("Detalle de Venta en Construcción (Carrito)", EstiloGUI.icono("carrito", EstiloGUI.VERDE, 17), EstiloGUI.marcoTabla(tablaCarrito));
 
         // Panel Derecho
         JPanel panelDerecho = new JPanel(new GridBagLayout());
-        panelDerecho.setBackground(EstiloGUI.BLANCO);
-        panelDerecho.setBorder(BorderFactory.createTitledBorder("Nueva Venta y Registro de Pagos"));
-        panelDerecho.setPreferredSize(new Dimension(350, 560));
+        EstiloGUI.tarjeta(panelDerecho, "Nueva Venta y Registro de Pagos", "carrito");
+        panelDerecho.setPreferredSize(new Dimension(354, 641));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(2, 8, 2, 8);
@@ -344,9 +317,9 @@ public class VentanaVentasGUI extends JFrame {
 
         JPanel panelBtnItems = new JPanel(new GridLayout(1, 2, 6, 0));
         panelBtnItems.setOpaque(false);
-        btnAgregarItem = new JButton("+ Agregar Ítem");
+        btnAgregarItem = new JButton("Agregar Ítem");
         JButton btnVaciar = new JButton("Vaciar Carrito");
-        EstiloGUI.prepararBoton(btnAgregarItem, false);
+        EstiloGUI.prepararBoton(btnAgregarItem, true);
         EstiloGUI.prepararBoton(btnVaciar, false);
         btnAgregarItem.addActionListener(e -> agregarItemAlCarrito());
         btnVaciar.addActionListener(e -> { itemsCarrito.clear(); actualizarTablaCarrito(); });
@@ -377,7 +350,7 @@ public class VentanaVentasGUI extends JFrame {
         gbc.insets = new Insets(2, 8, 6, 8);
         panelDerecho.add(sep, gbc);
 
-        JLabel lblSecPago = new JLabel("Abonos / Pagos y Comprobante (RF-11, RF-18)");
+        JLabel lblSecPago = new JLabel("Abonos / Pagos y Comprobante", EstiloGUI.icono("pago", EstiloGUI.VERDE, 19), SwingConstants.LEADING);
         lblSecPago.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblSecPago.setForeground(EstiloGUI.CAFE_OSCURO);
         gbc.gridy = y++;
@@ -397,6 +370,8 @@ public class VentanaVentasGUI extends JFrame {
         btnVerComprobante = new JButton("Ver Comprobante");
         EstiloGUI.prepararBoton(btnRegistrarPago, true);
         EstiloGUI.prepararBoton(btnVerComprobante, false);
+        btnVerComprobante.setFont(EstiloGUI.fuente(Font.BOLD, 12));
+        btnVerComprobante.setBorder(BorderFactory.createEmptyBorder(7, 6, 9, 6));
         btnRegistrarPago.addActionListener(e -> registrarPagoAbono());
         btnVerComprobante.addActionListener(e -> verComprobanteSeleccionado());
         panelBtnsPago.add(btnRegistrarPago);
@@ -409,18 +384,25 @@ public class VentanaVentasGUI extends JFrame {
         lblSeleccion = new JLabel("Seleccione una venta para registrar abonos o consultar su comprobante detallado.");
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
-        panelCentro.add(tabsIzquierda, BorderLayout.CENTER);
-        panelCentro.add(panelDerecho, BorderLayout.EAST);
+        JPanel izquierda = new JPanel(new BorderLayout(0, 14));
+        izquierda.setOpaque(false);
+        izquierda.add(lblTitulo, BorderLayout.NORTH);
+        izquierda.add(tabsIzquierda, BorderLayout.CENTER);
+        panelCentro.add(izquierda, BorderLayout.CENTER);
+        panelCentro.add(EstiloGUI.desplazarFormulario(panelDerecho), BorderLayout.EAST);
         panelCentro.add(lblSeleccion, BorderLayout.SOUTH);
 
         panelFondo.add(panelCentro, BorderLayout.CENTER);
+        EstiloGUI.estilizarCampos(panelCentro);
         setContentPane(panelFondo);
+        EstiloGUI.dimensionar(this, 1500, 850, true);
     }
 
     private int agregarCampo(JPanel panel, GridBagConstraints gbc, int y, String etiqueta, JComponent comp) {
         JLabel lbl = new JLabel(etiqueta);
+        lbl.setLabelFor(comp);
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        gbc.insets = new Insets(2, 8, 1, 8);
+        gbc.insets = new Insets(1, 8, 1, 8);
         gbc.gridy = y++;
         panel.add(lbl, gbc);
         comp.setFont(new Font("Segoe UI", Font.PLAIN, 12));

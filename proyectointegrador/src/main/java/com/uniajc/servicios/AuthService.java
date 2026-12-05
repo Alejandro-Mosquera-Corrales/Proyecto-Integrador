@@ -44,7 +44,7 @@ public class AuthService {
         }
 
         if (!usuario.estaActivo()) {
-            throw new IllegalStateException("Acceso denegado (RN-09): El usuario '" + username + "' se encuentra INACTIVO.");
+            throw new IllegalStateException("Acceso denegado: El usuario '" + username + "' se encuentra INACTIVO.");
         }
 
         String hashIngresado = hashPassword(password);
@@ -97,15 +97,32 @@ public class AuthService {
         return usuarioDAO.insertar(nuevo);
     }
 
-    /**
-     * Actualiza el rol y el estado (ACTIVO/INACTIVO) de un usuario existente (RF-02, RN-09).
-     */
-    public boolean actualizarEstadoYRol(int idUsuario, int idRol, EstadoUsuario nuevoEstado, Usuario ejecutor) throws SQLException {
+    public boolean actualizarAcceso(int idUsuario, String nombreUsuario, String nuevaContrasena,
+                                   int idRol, EstadoUsuario estado, Usuario ejecutor) throws SQLException {
         validarPermisoAdmin(ejecutor);
-        if (idUsuario <= 0 || idRol <= 0 || nuevoEstado == null) {
-            throw new IllegalArgumentException("Datos inválidos para actualizar el usuario.");
+        if (idUsuario <= 0 || idRol <= 0 || estado == null) {
+            throw new IllegalArgumentException("Seleccione un usuario, un rol y un estado válidos.");
         }
-        return usuarioDAO.actualizarEstadoYRol(idUsuario, idRol, nuevoEstado);
+        if (nombreUsuario == null || nombreUsuario.isBlank()) {
+            throw new IllegalArgumentException("El nombre de usuario es obligatorio.");
+        }
+        String nombre = nombreUsuario.trim();
+        String clave = nuevaContrasena == null ? "" : nuevaContrasena.trim();
+        if (!clave.isEmpty() && clave.length() < 4) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos 4 caracteres.");
+        }
+        Usuario existente = usuarioDAO.buscarPorNombreUsuario(nombre);
+        if (existente != null && existente.getIdUsuario() != idUsuario) {
+            throw new IllegalArgumentException("El nombre de usuario '" + nombre + "' ya está registrado.");
+        }
+        try {
+            return usuarioDAO.actualizarAcceso(idUsuario, nombre, clave.isEmpty() ? null : hashPassword(clave), idRol, estado);
+        } catch (SQLException ex) {
+            if ("23505".equals(ex.getSQLState())) {
+                throw new IllegalArgumentException("El nombre de usuario '" + nombre + "' ya está registrado.", ex);
+            }
+            throw ex;
+        }
     }
 
     public List<Usuario> listarUsuarios() throws SQLException {
@@ -143,11 +160,9 @@ public class AuthService {
     }
 
     private void validarPermisoAdmin(Usuario ejecutor) {
-        if (ejecutor != null && ejecutor.getRol() != null) {
-            String rol = ejecutor.getRol().getNombreRol();
-            if (rol != null && !rol.toUpperCase().contains("ADMIN")) {
-                throw new SecurityException("Solo el rol Administrador puede gestionar usuarios y roles (RF-02).");
-            }
+        String rol = ejecutor == null || ejecutor.getRol() == null ? null : ejecutor.getRol().getNombreRol();
+        if (rol == null || !rol.toUpperCase(java.util.Locale.ROOT).contains("ADMIN")) {
+            throw new SecurityException("Solo el rol Administrador puede gestionar usuarios y roles.");
         }
     }
 }

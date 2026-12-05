@@ -43,7 +43,7 @@ public class VistaConsola {
         System.out.println("============================================================");
 
         while (ctrlAuth.getUsuarioSesion() == null) {
-            System.out.println("\n--- INICIO DE SESIÓN (RF-01) ---");
+            System.out.println("\n--- INICIO DE SESIÓN ---");
             System.out.print("Usuario (o escriba 'gui' para abrir ventana gráfica, 'salir' para terminar): ");
             String user = scanner.nextLine().trim();
             if (user.equalsIgnoreCase("salir")) {
@@ -61,7 +61,7 @@ public class VistaConsola {
                 Usuario u = ctrlAuth.iniciarSesion(user, pass);
                 System.out.println("[OK] Bienvenido(a) " + u.getNombreCompleto() + " | Rol: " + u.getRol());
             } catch (Exception ex) {
-                System.out.println("[ERROR] " + ex.getMessage());
+                System.out.println("[ERROR] " + MensajesUsuario.error(ex));
             }
         }
 
@@ -75,12 +75,12 @@ public class VistaConsola {
             System.out.println("\n------------------------------------------------------------");
             System.out.println("MENÚ PRINCIPAL MOBILIA HAUS | Sesión: " + u.getNombreCompleto() + " [" + u.getRol() + "]");
             System.out.println("------------------------------------------------------------");
-            System.out.println("1. Catálogo de Productos (RF-05, RF-06)");
-            System.out.println("2. Kardex: Solicitar o Autorizar Movimientos (RF-07 a RF-17)");
-            System.out.println("3. Gestión de Clientes (RF-03)");
-            System.out.println("4. Gestión de Proveedores (RF-04)");
-            System.out.println("5. Ventas, Pagos y Comprobantes (RF-10, RF-11, RF-18)");
-            System.out.println("6. Entregas a Domicilio (RF-19, RF-20, RF-21)");
+            System.out.println("1. Catálogo de Productos");
+            System.out.println("2. Kardex: Solicitar o Autorizar Movimientos");
+            System.out.println("3. Gestión de Clientes");
+            System.out.println("4. Gestión de Proveedores");
+            System.out.println("5. Ventas, Pagos y Comprobantes");
+            System.out.println("6. Entregas a Domicilio");
             System.out.println("7. Abrir Interfaz Gráfica Swing con sesión actual");
             System.out.println("0. Cerrar sesión y salir");
             System.out.print("Seleccione una opción: ");
@@ -105,7 +105,7 @@ public class VistaConsola {
                         System.out.println("Opción no válida.");
                 }
             } catch (Exception ex) {
-                System.out.println("[ERROR] " + ex.getMessage());
+                System.out.println("[ERROR] " + MensajesUsuario.error(ex));
             }
         }
     }
@@ -113,8 +113,8 @@ public class VistaConsola {
     private void menuProductos() throws Exception {
         System.out.println("\n--- CATÁLOGO DE PRODUCTOS ---");
         System.out.println("1. Listar catálogo y existencias");
-        System.out.println("2. Crear ficha de producto (Stock inicial = 0 RN-01)");
-        System.out.println("3. Ver alertas de stock bajo (RF-06)");
+        System.out.println("2. Crear ficha de producto");
+        System.out.println("3. Ver alertas de stock bajo");
         System.out.print("Opción: ");
         String op = scanner.nextLine().trim();
         if ("1".equals(op)) {
@@ -134,7 +134,7 @@ public class VistaConsola {
             System.out.print("Precio unitario ($): "); BigDecimal precio = new BigDecimal(scanner.nextLine().trim());
             System.out.print("Stock mínimo: "); int min = Integer.parseInt(scanner.nextLine().trim());
             ctrlInventario.crearProductoCatalogo(nom, desc, cat, mat, col, precio, min, ctrlAuth.getUsuarioSesion());
-            System.out.println("[OK] Producto creado en catálogo con Stock = 0 (RN-01).");
+            System.out.println("[OK] Producto creado en catálogo con Stock = 0.");
         } else if ("3".equals(op)) {
             List<Producto> alertas = ctrlInventario.listarProductosAlertaStockBajo();
             System.out.println("Productos que requieren reposición (" + alertas.size() + "):");
@@ -147,10 +147,10 @@ public class VistaConsola {
 
     private void menuKardex() throws Exception {
         System.out.println("\n--- KARDEX DE INVENTARIO ---");
-        System.out.println("1. Ver historial de Kardex (RF-17)");
+        System.out.println("1. Ver historial de Kardex");
         System.out.println("2. Ver movimientos PENDIENTES");
-        System.out.println("3. Solicitar movimiento de entrada/salida (RN-03)");
-        System.out.println("4. Autorizar o Rechazar movimiento pendiente (RF-16)");
+        System.out.println("3. Solicitar movimiento de entrada/salida");
+        System.out.println("4. Autorizar o Rechazar movimiento pendiente");
         System.out.print("Opción: ");
         String op = scanner.nextLine().trim();
         if ("1".equals(op) || "2".equals(op)) {
@@ -180,12 +180,12 @@ public class VistaConsola {
             System.out.print("¿Aprobar? (s/n): "); boolean aprobar = scanner.nextLine().trim().equalsIgnoreCase("s");
             System.out.print("Observación: "); String obs = scanner.nextLine();
             ctrlInventario.decidirMovimientoKardex(idMov, ctrlAuth.getUsuarioSesion(), aprobar, obs);
-            System.out.println("[OK] Decisión aplicada transaccionalmente en el Kardex.");
+            System.out.println("[OK] Movimiento actualizado.");
         }
     }
 
     private void menuClientes() throws Exception {
-        System.out.println("\n--- CLIENTES (RF-03) ---");
+        System.out.println("\n--- CLIENTES ---");
         System.out.println("1. Listar clientes");
         System.out.println("2. Registrar nuevo cliente");
         System.out.print("Opción: ");
@@ -207,7 +207,7 @@ public class VistaConsola {
     }
 
     private void menuProveedores() throws Exception {
-        System.out.println("\n--- PROVEEDORES (RF-04) ---");
+        System.out.println("\n--- PROVEEDORES ---");
         System.out.println("1. Listar proveedores");
         System.out.println("2. Registrar proveedor");
         System.out.print("Opción: ");
@@ -227,11 +227,11 @@ public class VistaConsola {
     }
 
     private void menuVentas() throws Exception {
-        System.out.println("\n--- VENTAS Y PAGOS (RF-10, RF-11, RF-18) ---");
+        System.out.println("\n--- VENTAS Y PAGOS ---");
         System.out.println("1. Listar ventas");
         System.out.println("2. Registrar nueva venta (descuenta stock en Kardex)");
-        System.out.println("3. Registrar abono / pago a una venta (RF-18)");
-        System.out.println("4. Ver comprobante de venta (RF-11)");
+        System.out.println("3. Registrar abono / pago a una venta");
+        System.out.println("4. Ver comprobante de venta");
         System.out.print("Opción: ");
         String op = scanner.nextLine().trim();
         if ("1".equals(op)) {
@@ -275,7 +275,7 @@ public class VistaConsola {
     }
 
     private void menuEntregas() throws Exception {
-        System.out.println("\n--- ENTREGAS A DOMICILIO (RF-19 a RF-21) ---");
+        System.out.println("\n--- ENTREGAS A DOMICILIO ---");
         System.out.println("1. Listar entregas");
         System.out.println("2. Avanzar estado de entrega (En bodega -> En ruta -> Entregado)");
         System.out.print("Opción: ");
@@ -290,8 +290,9 @@ public class VistaConsola {
             System.out.println("Nuevo estado: 2 = En ruta, 3 = Entregado");
             int idEst = Integer.parseInt(scanner.nextLine().trim());
             System.out.print("Observación: "); String obs = scanner.nextLine();
-            ctrlEntrega.avanzarEstadoEntrega(idE, ctrlAuth.getUsuarioSesion(), EstadoEntrega.desdeId(idEst), obs);
-            System.out.println("[OK] Estado logístico actualizado.");
+            boolean actualizado = ctrlEntrega.avanzarEstadoEntrega(idE, ctrlAuth.getUsuarioSesion(), EstadoEntrega.desdeId(idEst), obs);
+            System.out.println(actualizado ? "[OK] Estado logístico actualizado."
+                    : "La entrega cambió. Consulta su estado antes de volver a intentarlo.");
         }
     }
 }

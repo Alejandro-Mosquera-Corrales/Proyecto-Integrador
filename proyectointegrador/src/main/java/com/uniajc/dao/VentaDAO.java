@@ -113,7 +113,7 @@ public class VentaDAO {
                     psKar.setInt(8, idDetalleGenerado);
                     psKar.setInt(9, EstadoMovimiento.AUTORIZADO.getId());
                     psKar.setInt(10, venta.getVendedor().getIdUsuario());
-                    psKar.setString(11, "Autorización automática por Venta Confirmada RF-10/RF-11");
+                    psKar.setString(11, "Autorización automática por venta confirmada");
                     psKar.executeUpdate();
                 }
 

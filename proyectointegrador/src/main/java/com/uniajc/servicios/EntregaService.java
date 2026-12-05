@@ -73,25 +73,26 @@ public class EntregaService {
 
         EstadoEntrega estadoActual = actual.getEstado();
         if (estadoActual == EstadoEntrega.ENTREGADO) {
-            throw new IllegalStateException("La entrega #" + idEntrega + " ya fue ENTREGADA y no admite cambios (RN-08).");
+            throw new IllegalStateException("La entrega #" + idEntrega + " ya fue ENTREGADA y no admite cambios.");
         }
 
-        if (estadoActual == EstadoEntrega.EN_BODEGA && nuevoEstado != EstadoEntrega.EN_RUTA) {
-            throw new IllegalArgumentException("Transición inválida (RN-08): Desde 'En bodega' solo puede pasar a 'En ruta'.");
+        if (estadoActual == EstadoEntrega.CANCELADA) {
+            throw new IllegalStateException("La entrega #" + idEntrega + " está cancelada.");
         }
-        if (estadoActual == EstadoEntrega.EN_RUTA && nuevoEstado != EstadoEntrega.ENTREGADO) {
-            throw new IllegalArgumentException("Transición inválida (RN-08): Desde 'En ruta' solo puede pasar a 'Entregado'.");
+        if (nuevoEstado != estadoActual.siguiente()) {
+            throw new IllegalArgumentException("El siguiente estado de la entrega es «" + estadoActual.siguiente() + "».");
         }
 
         int idTransportadorAsignado = actual.getTransportador().getIdUsuario();
         if (ejecutor != null && ejecutor.getRol() != null && ejecutor.getRol().getNombreRol() != null) {
             String rol = ejecutor.getRol().getNombreRol().toUpperCase();
             if (rol.contains("TRANSPORTADOR") && ejecutor.getIdUsuario() != idTransportadorAsignado) {
-                throw new SecurityException("Solo el transportador asignado a esta entrega puede cambiar su estado (RF-20, RF-21).");
+                throw new SecurityException("Solo el transportador asignado a esta entrega puede cambiar su estado.");
             }
         }
 
-        return entregaDAO.actualizarEstado(idEntrega, idTransportadorAsignado, estadoActual, nuevoEstado, observacion);
+        String nota = observacion == null || observacion.isBlank() ? null : observacion.strip();
+        return entregaDAO.actualizarEstado(idEntrega, idTransportadorAsignado, estadoActual, nuevoEstado, nota);
     }
 
     /**

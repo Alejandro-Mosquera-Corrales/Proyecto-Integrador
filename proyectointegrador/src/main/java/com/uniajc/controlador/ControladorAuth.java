@@ -32,8 +32,10 @@ public class ControladorAuth {
         return authService.registrarUsuario(nuevo, authService.getUsuarioAutenticado());
     }
 
-    public boolean actualizarRolYEstado(int idUsuario, int idRol, EstadoUsuario nuevoEstado) throws SQLException {
-        return authService.actualizarEstadoYRol(idUsuario, idRol, nuevoEstado, authService.getUsuarioAutenticado());
+    public boolean actualizarAcceso(int idUsuario, String nombreUsuario, String nuevaContrasena,
+                                   int idRol, EstadoUsuario estado) throws SQLException {
+        return authService.actualizarAcceso(idUsuario, nombreUsuario, nuevaContrasena,
+                idRol, estado, authService.getUsuarioAutenticado());
     }
 
     public List<Usuario> listarUsuarios() throws SQLException {

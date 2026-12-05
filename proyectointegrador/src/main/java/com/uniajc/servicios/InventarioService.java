@@ -64,7 +64,7 @@ public class InventarioService {
             throw new IllegalArgumentException("Debe especificar el tipo de movimiento de Kardex.");
         }
         if (mov.getTipo() == TipoMovimiento.VENTA_CONFIRMADA) {
-            throw new IllegalArgumentException("Las salidas por Venta Confirmada se generan automáticamente desde el módulo de Ventas (RF-10).");
+            throw new IllegalArgumentException("Las salidas por Venta Confirmada se generan automáticamente desde el módulo de Ventas.");
         }
         if (mov.getCantidad() <= 0) {
             throw new IllegalArgumentException("La cantidad del movimiento debe ser un entero positivo mayor a cero.");
@@ -109,12 +109,12 @@ public class InventarioService {
             boolean permitido = rol.contains("ADMIN") || rol.contains("AUTORIZADOR") || rol.contains("GERENTE");
             if (!permitido) {
                 throw new SecurityException("Su rol (" + autorizador.getRol().getNombreRol()
-                        + ") no tiene permisos para autorizar o rechazar movimientos de Kardex (RF-16, RN-04).");
+                        + ") no tiene permisos para autorizar o rechazar movimientos de Kardex.");
             }
         }
 
         if (!aprobar && (observacion == null || observacion.trim().isEmpty())) {
-            throw new IllegalArgumentException("Para rechazar un movimiento de Kardex es obligatorio registrar la observación del motivo (RF-16).");
+            throw new IllegalArgumentException("Para rechazar un movimiento de Kardex es obligatorio registrar la observación del motivo.");
         }
 
         String obsFinal = (observacion != null && !observacion.trim().isEmpty())

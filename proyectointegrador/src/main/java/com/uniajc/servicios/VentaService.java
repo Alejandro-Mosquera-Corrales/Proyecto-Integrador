@@ -56,12 +56,12 @@ public class VentaService {
 
             Producto prodEnBD = productoDAO.buscarPorId(det.getProducto().getIdProducto());
             if (prodEnBD == null) {
-                throw new IllegalArgumentException("El producto ID #" + det.getProducto().getIdProducto() + " no existe en la base de datos.");
+                throw new IllegalArgumentException("El producto #" + det.getProducto().getIdProducto() + " ya no está en el catálogo.");
             }
             if (!prodEnBD.hayStockSuficiente(det.getCantidad())) {
                 throw new IllegalStateException("Stock insuficiente para '" + prodEnBD.getNombreProducto()
                         + "'. Disponible: " + prodEnBD.getStockDisponible()
-                        + " unidades, Solicitado: " + det.getCantidad() + " unidades (RN-06).");
+                        + " unidades, Solicitado: " + det.getCantidad() + " unidades.");
             }
             // Asegurar precio oficial vigente si no se asignó
             if (det.getPrecioUnitario() == null || det.getPrecioUnitario().compareTo(BigDecimal.ZERO) <= 0) {

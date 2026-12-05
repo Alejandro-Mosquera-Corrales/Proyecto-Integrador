@@ -59,7 +59,7 @@ public class VentanaProveedoresGUI extends JFrame {
                 });
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al cargar proveedores: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al cargar proveedores: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -77,7 +77,7 @@ public class VentanaProveedoresGUI extends JFrame {
                 cargarDatos();
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al guardar proveedor", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Error al guardar proveedor", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -99,7 +99,7 @@ public class VentanaProveedoresGUI extends JFrame {
                 cargarDatos();
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al actualizar", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Error al actualizar", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -161,7 +161,7 @@ public class VentanaProveedoresGUI extends JFrame {
         panelCentro.setBackground(EstiloGUI.FONDO);
         panelCentro.setBorder(BorderFactory.createEmptyBorder(6, 18, 14, 18));
 
-        JLabel lblTitulo = new JLabel("Directorio de Proveedores (RF-04)");
+        JLabel lblTitulo = new JLabel("Directorio de Proveedores");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
         panelCentro.add(lblTitulo, BorderLayout.NORTH);

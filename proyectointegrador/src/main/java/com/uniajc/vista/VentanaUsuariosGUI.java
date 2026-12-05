@@ -25,11 +25,13 @@ public class VentanaUsuariosGUI extends JFrame {
     private JTextField txtTelefono;
     private JTextField txtUsername;
     private JPasswordField txtPassword;
+    private JToggleButton verContrasena;
+    private JLabel lblContrasena;
     private JComboBox<Rol> cmbRol;
     private JComboBox<EstadoUsuario> cmbEstado;
 
     private JButton btnGuardar;
-    private JButton btnActualizarRolEstado;
+    private JButton btnActualizar;
     private JButton btnLimpiar;
     private JLabel lblSeleccion;
 
@@ -51,7 +53,7 @@ public class VentanaUsuariosGUI extends JFrame {
                 cmbRol.addItem(r);
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al cargar roles: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al cargar roles: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -67,12 +69,12 @@ public class VentanaUsuariosGUI extends JFrame {
                     u.getApellido(),
                     u.getCorreo(),
                     u.getTelefono(),
-                    u.getRol() != null ? u.getRol().getNombreRol() : "",
+                    u.getRol(),
                     u.getEstado()
                 });
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al cargar usuarios: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al cargar usuarios: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -92,31 +94,37 @@ public class VentanaUsuariosGUI extends JFrame {
             );
             if (ok) {
                 JOptionPane.showMessageDialog(this,
-                        "Usuario registrado exitosamente con contraseña cifrada en SHA-256 (RF-02, RNF-01).");
+                        "Usuario creado.");
                 limpiar();
                 cargarUsuarios();
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo crear el usuario", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "No se pudo crear el usuario", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private void actualizarEstadoYRol() {
+    private void actualizarUsuario() {
         if (idUsuarioSeleccionado <= 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione un usuario de la tabla para actualizar su rol o estado.", "Validación", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Seleccione un usuario de la tabla para actualizar su acceso.", "Validación", JOptionPane.WARNING_MESSAGE);
             return;
         }
         try {
             Rol rol = (Rol) cmbRol.getSelectedItem();
             EstadoUsuario estado = (EstadoUsuario) cmbEstado.getSelectedItem();
             if (rol == null) return;
-            boolean ok = ctrlAuth.actualizarRolYEstado(idUsuarioSeleccionado, rol.getIdRol(), estado);
+            boolean ok = ctrlAuth.actualizarAcceso(idUsuarioSeleccionado, txtUsername.getText(),
+                    new String(txtPassword.getPassword()), rol.getIdRol(), estado);
             if (ok) {
-                JOptionPane.showMessageDialog(this, "Rol y estado del usuario #" + idUsuarioSeleccionado + " actualizados (RN-09).");
+                JOptionPane.showMessageDialog(this, "Acceso del usuario actualizado.");
+                limpiar();
+                cargarUsuarios();
+            } else {
+                JOptionPane.showMessageDialog(this, "El usuario seleccionado ya no existe.");
+                limpiar();
                 cargarUsuarios();
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al actualizar usuario", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Error al actualizar usuario", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -130,6 +138,17 @@ public class VentanaUsuariosGUI extends JFrame {
         txtApellido.setText(String.valueOf(modeloTabla.getValueAt(mf, 3)));
         txtCorreo.setText(modeloTabla.getValueAt(mf, 4) != null ? String.valueOf(modeloTabla.getValueAt(mf, 4)) : "");
         txtTelefono.setText(modeloTabla.getValueAt(mf, 5) != null ? String.valueOf(modeloTabla.getValueAt(mf, 5)) : "");
+        Object rol = modeloTabla.getValueAt(mf, 6);
+        if (rol instanceof Rol asignado) {
+            cmbRol.setSelectedIndex(-1);
+            for (int i = 0; i < cmbRol.getItemCount(); i++) {
+                if (cmbRol.getItemAt(i).getIdRol() == asignado.getIdRol()) {
+                    cmbRol.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+        prepararEdicion(true);
         Object est = modeloTabla.getValueAt(mf, 7);
         if (est instanceof EstadoUsuario) {
             cmbEstado.setSelectedItem(est);
@@ -144,10 +163,24 @@ public class VentanaUsuariosGUI extends JFrame {
         txtCorreo.setText("");
         txtTelefono.setText("");
         txtUsername.setText("");
-        txtPassword.setText("");
+        prepararEdicion(false);
+        if (cmbRol.getItemCount() > 0) cmbRol.setSelectedIndex(0);
         cmbEstado.setSelectedItem(EstadoUsuario.ACTIVO);
         tablaUsuarios.clearSelection();
-        lblSeleccion.setText("RN-09: Un usuario INACTIVO no puede iniciar sesión ni operar el sistema.");
+        lblSeleccion.setText("");
+    }
+
+    private void prepararEdicion(boolean editando) {
+        verContrasena.setSelected(false);
+        txtPassword.setText("");
+        lblContrasena.setText(editando ? "Nueva contraseña (opcional)" : "Contraseña *");
+        txtPassword.setToolTipText(editando ? "Deja este campo vacío para conservar la contraseña actual." : null);
+        txtNombre.setEditable(!editando);
+        txtApellido.setEditable(!editando);
+        txtCorreo.setEditable(!editando);
+        txtTelefono.setEditable(!editando);
+        btnGuardar.setEnabled(!editando);
+        btnActualizar.setEnabled(editando);
     }
 
     private void initComponents() {
@@ -186,7 +219,7 @@ public class VentanaUsuariosGUI extends JFrame {
         panelCentro.setBackground(EstiloGUI.FONDO);
         panelCentro.setBorder(BorderFactory.createEmptyBorder(6, 18, 14, 18));
 
-        JLabel lblTitulo = new JLabel("Administración de Usuarios y Perfiles de Rol (RF-02, RN-09)");
+        JLabel lblTitulo = new JLabel("Usuarios y roles");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
         panelCentro.add(lblTitulo, BorderLayout.NORTH);
@@ -227,33 +260,45 @@ public class VentanaUsuariosGUI extends JFrame {
         y = agregarCampo(panelForm, gbc, y, "Apellido *", txtApellido);
         y = agregarCampo(panelForm, gbc, y, "Correo Electrónico", txtCorreo);
         y = agregarCampo(panelForm, gbc, y, "Teléfono", txtTelefono);
-        y = agregarCampo(panelForm, gbc, y, "Usuario (Login) *", txtUsername);
-        y = agregarCampo(panelForm, gbc, y, "Contraseña (Nuevos) *", txtPassword);
+        y = agregarCampo(panelForm, gbc, y, "Nombre de usuario *", txtUsername);
+        JPanel campoContrasena = new JPanel(new BorderLayout(4, 0));
+        campoContrasena.setOpaque(false);
+        verContrasena = EstiloGUI.visibilidadContrasena(txtPassword);
+        campoContrasena.add(txtPassword, BorderLayout.CENTER);
+        campoContrasena.add(verContrasena, BorderLayout.EAST);
+        lblContrasena = new JLabel("Contraseña *");
+        lblContrasena.setLabelFor(txtPassword);
+        lblContrasena.setFont(EstiloGUI.fuente(Font.BOLD, 12));
+        gbc.gridy = y++;
+        panelForm.add(lblContrasena, gbc);
+        gbc.gridy = y++;
+        panelForm.add(campoContrasena, gbc);
         y = agregarCampo(panelForm, gbc, y, "Rol del Sistema *", cmbRol);
-        y = agregarCampo(panelForm, gbc, y, "Estado (RN-09) *", cmbEstado);
+        y = agregarCampo(panelForm, gbc, y, "Estado *", cmbEstado);
 
         btnGuardar = new JButton("Crear Usuario");
-        btnActualizarRolEstado = new JButton("Cambiar Rol/Estado");
+        btnActualizar = new JButton("Guardar cambios de acceso");
         btnLimpiar = new JButton("Limpiar Formulario");
         EstiloGUI.prepararBoton(btnGuardar, true);
-        EstiloGUI.prepararBoton(btnActualizarRolEstado, false);
+        EstiloGUI.prepararBoton(btnActualizar, false);
         EstiloGUI.prepararBoton(btnLimpiar, false);
 
         btnGuardar.addActionListener(e -> guardarNuevoUsuario());
-        btnActualizarRolEstado.addActionListener(e -> actualizarEstadoYRol());
+        btnActualizar.addActionListener(e -> actualizarUsuario());
+        btnActualizar.setEnabled(false);
         btnLimpiar.addActionListener(e -> limpiar());
 
         JPanel panelBtns = new JPanel(new GridLayout(3, 1, 6, 6));
         panelBtns.setOpaque(false);
         panelBtns.add(btnGuardar);
-        panelBtns.add(btnActualizarRolEstado);
+        panelBtns.add(btnActualizar);
         panelBtns.add(btnLimpiar);
 
         gbc.gridy = y++;
         gbc.insets = new Insets(10, 8, 4, 8);
         panelForm.add(panelBtns, gbc);
 
-        lblSeleccion = new JLabel("RN-09: Un usuario INACTIVO no puede iniciar sesión ni operar el sistema.");
+        lblSeleccion = new JLabel("");
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
         panelCentro.add(new JScrollPane(tablaUsuarios), BorderLayout.CENTER);

@@ -27,7 +27,7 @@ public class EntregaDAO {
             ps.setString(6, e.getObservacion());
             ps.setInt(7, e.getIdVenta());
             ps.setInt(8, e.getTransportador().getIdUsuario());
-            ps.setInt(9, EstadoEntrega.EN_BODEGA.getId());
+            ps.setInt(9, idsEstado(conn, EstadoEntrega.EN_BODEGA).get(0));
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     e.setIdEntrega(rs.getInt(1));
@@ -51,15 +51,19 @@ public class EntregaDAO {
 
         String sql = "UPDATE public.entrega SET id_est_entrega = ?, observacion = COALESCE(?, observacion) " +
                      campoFechaExtra +
-                     "WHERE id_entrega = ? AND id_usuario = ? AND id_est_entrega = ?";
+                     "WHERE id_entrega = ? AND id_usuario = ? AND id_est_entrega = ANY (?)";
         Connection conn = ConexionPostgresDatabase.getInstancia().getConexion();
+        int idNuevoEstado = idsEstado(conn, nuevoEstado).get(0);
+        Array idsAnteriores = conn.createArrayOf("integer", idsEstado(conn, estadoAnterior).toArray(Integer[]::new));
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, nuevoEstado.getId());
+            ps.setInt(1, idNuevoEstado);
             ps.setString(2, observacion);
             ps.setInt(3, idEntrega);
             ps.setInt(4, idTransportador);
-            ps.setInt(5, estadoAnterior.getId());
+            ps.setArray(5, idsAnteriores);
             return ps.executeUpdate() > 0;
+        } finally {
+            idsAnteriores.free();
         }
     }
 
@@ -67,9 +71,10 @@ public class EntregaDAO {
         List<Entrega> lista = new ArrayList<>();
         String sql = "SELECT e.id_entrega, e.direccion_entrega, e.nombre_recibe, e.documento_recibe, " +
                      "e.telefono_recibe, e.fecha_programada, e.fecha_salida_bodega, e.fecha_entrega, " +
-                     "e.observacion, e.id_venta, e.id_usuario, e.id_est_entrega, u.nombre, u.apellido " +
+                     "e.observacion, e.id_venta, e.id_usuario, s.descripcion AS estado_entrega, u.nombre, u.apellido " +
                      "FROM public.entrega e " +
                      "INNER JOIN public.usuario u ON e.id_usuario = u.id_usuario " +
+                     "LEFT JOIN public.estado_entrega s ON e.id_est_entrega = s.id_est_entrega " +
                      "WHERE (? = 0 OR e.id_usuario = ?) " +
                      "ORDER BY e.fecha_programada ASC, e.id_entrega DESC";
         Connection conn = ConexionPostgresDatabase.getInstancia().getConexion();
@@ -88,9 +93,10 @@ public class EntregaDAO {
     public Entrega buscarPorId(int idEntrega) throws SQLException {
         String sql = "SELECT e.id_entrega, e.direccion_entrega, e.nombre_recibe, e.documento_recibe, " +
                      "e.telefono_recibe, e.fecha_programada, e.fecha_salida_bodega, e.fecha_entrega, " +
-                     "e.observacion, e.id_venta, e.id_usuario, e.id_est_entrega, u.nombre, u.apellido " +
+                     "e.observacion, e.id_venta, e.id_usuario, s.descripcion AS estado_entrega, u.nombre, u.apellido " +
                      "FROM public.entrega e " +
                      "INNER JOIN public.usuario u ON e.id_usuario = u.id_usuario " +
+                     "LEFT JOIN public.estado_entrega s ON e.id_est_entrega = s.id_est_entrega " +
                      "WHERE e.id_entrega = ?";
         Connection conn = ConexionPostgresDatabase.getInstancia().getConexion();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -102,6 +108,33 @@ public class EntregaDAO {
             }
         }
         return null;
+    }
+
+    private List<Integer> idsEstado(Connection conn, EstadoEntrega estado) throws SQLException {
+        String sql = "SELECT id_est_entrega, descripcion FROM public.estado_entrega ORDER BY id_est_entrega";
+        List<Integer> ids = new ArrayList<>();
+        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                if (interpretarEstado(rs.getString("descripcion")) == estado) {
+                    ids.add(rs.getInt("id_est_entrega"));
+                }
+            }
+        }
+        if (ids.isEmpty()) {
+            throw new SQLException("El estado «" + estado + "» no está configurado.");
+        }
+        return ids;
+    }
+
+    private EstadoEntrega interpretarEstado(String descripcion) {
+        if (descripcion == null) return null;
+        return switch (descripcion.strip().toLowerCase(java.util.Locale.ROOT)) {
+            case "pendiente", "programada", "en bodega" -> EstadoEntrega.EN_BODEGA;
+            case "en tránsito", "en transito", "en ruta" -> EstadoEntrega.EN_RUTA;
+            case "entregada", "entregado" -> EstadoEntrega.ENTREGADO;
+            case "cancelada", "cancelado" -> EstadoEntrega.CANCELADA;
+            default -> null;
+        };
     }
 
     private Entrega mapear(ResultSet rs) throws SQLException {
@@ -126,7 +159,11 @@ public class EntregaDAO {
         t.setApellido(rs.getString("apellido"));
         e.setTransportador(t);
 
-        e.setEstado(EstadoEntrega.desdeId(rs.getInt("id_est_entrega")));
+        EstadoEntrega estado = interpretarEstado(rs.getString("estado_entrega"));
+        if (estado == null) {
+            throw new SQLException("La entrega #" + e.getIdEntrega() + " tiene un estado sin configurar.");
+        }
+        e.setEstado(estado);
         return e;
     }
 }

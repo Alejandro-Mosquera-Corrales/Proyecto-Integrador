@@ -75,7 +75,7 @@ public class VentanaInventarioGUI extends JFrame {
                 cmbProveedor.addItem(prov);
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al cargar listas: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al cargar listas: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -98,11 +98,11 @@ public class VentanaInventarioGUI extends JFrame {
                     m.getStockNuevo() != null ? m.getStockNuevo() : "-",
                     m.getEstadoMovimiento(),
                     m.getMotivo(),
-                    m.getObservacionAutorizacion() != null ? m.getObservacionAutorizacion() : ""
+                    MensajesUsuario.observacionKardex(m.getObservacionAutorizacion())
                 });
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al consultar Kardex: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al consultar Kardex: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -135,8 +135,8 @@ public class VentanaInventarioGUI extends JFrame {
             boolean ok = ctrlInventario.solicitarMovimientoKardex(prod, tipo, cantidad, motivo, prov, usuario);
             if (ok) {
                 JOptionPane.showMessageDialog(this,
-                        "Solicitud de movimiento registrada en estado PENDIENTE (RN-03).\n"
-                        + "El stock se actualizará cuando el Autorizador de Kardex o Administrador la apruebe (RF-16).");
+                        "Solicitud de movimiento registrada en estado PENDIENTE.\n"
+                        + "El stock se actualizará cuando el Autorizador de Kardex o Administrador la apruebe.");
                 txtCantidad.setText("");
                 txtMotivo.setText("");
                 recargarTodo();
@@ -144,7 +144,7 @@ public class VentanaInventarioGUI extends JFrame {
         } catch (NumberFormatException nfe) {
             JOptionPane.showMessageDialog(this, "La cantidad debe ser un número entero positivo.", "Validación", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo solicitar el movimiento", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "No se pudo solicitar el movimiento", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -159,74 +159,49 @@ public class VentanaInventarioGUI extends JFrame {
             if (ok) {
                 JOptionPane.showMessageDialog(this,
                         aprobar
-                        ? "Movimiento #" + idMovimientoSeleccionado + " AUTORIZADO. Stock actualizado atómicamente en PostgreSQL."
+                        ? "Movimiento #" + idMovimientoSeleccionado + " AUTORIZADO. Existencias actualizadas."
                         : "Movimiento #" + idMovimientoSeleccionado + " RECHAZADO. El stock no sufrió cambios.");
                 txtObsAutorizacion.setText("");
                 idMovimientoSeleccionado = 0;
                 recargarTodo();
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al decidir movimiento", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Error al decidir movimiento", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void initComponents() {
         setTitle("Mobilia Haus - Gestión de Inventario y Kardex");
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        setSize(1180, 700);
-        setLocationRelativeTo(null);
 
-        JPanel panelFondo = new JPanel(new BorderLayout(0, 10));
-        panelFondo.setBackground(EstiloGUI.FONDO);
-
-        // Header
-        JPanel panelHeader = new JPanel(new BorderLayout());
-        panelHeader.setBackground(EstiloGUI.CAFE_OSCURO);
-        panelHeader.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-
-        JPanel panelMarca = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        panelMarca.setOpaque(false);
-        JLabel lblLogo = new JLabel();
-        EstiloGUI.ponerLogo(lblLogo, 48, 48);
-        JLabel lblMarca = new JLabel("Mobilia Haus");
-        lblMarca.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblMarca.setForeground(Color.WHITE);
-        panelMarca.add(lblLogo);
-        panelMarca.add(lblMarca);
-
-        String rolStr = usuario.getRol() != null ? usuario.getRol().getNombreRol() : "Sin rol";
-        JLabel lblUser = new JLabel("Usuario: " + usuario.getNombreCompleto() + " | Rol: " + rolStr);
-        lblUser.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblUser.setForeground(Color.WHITE);
-
-        panelHeader.add(panelMarca, BorderLayout.WEST);
-        panelHeader.add(lblUser, BorderLayout.EAST);
-        panelFondo.add(panelHeader, BorderLayout.NORTH);
+        JPanel panelFondo = EstiloGUI.fondo(false);
+        panelFondo.add(EstiloGUI.encabezado(usuario, false), BorderLayout.NORTH);
 
         // Centro
         JPanel panelCentro = new JPanel(new BorderLayout(14, 10));
-        panelCentro.setBackground(EstiloGUI.FONDO);
+        panelCentro.setOpaque(false);
         panelCentro.setBorder(BorderFactory.createEmptyBorder(6, 18, 14, 18));
 
         JPanel panelTop = new JPanel(new BorderLayout());
         panelTop.setOpaque(false);
-        JLabel lblTitulo = new JLabel("Kardex Transaccional y Control de Existencias (RF-07 a RF-17)");
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
+        JPanel lblTitulo = EstiloGUI.titulo("Inventario y Kardex", 27, null);
 
-        chkSoloPendientes = new JCheckBox("Mostrar solo movimientos PENDIENTES por autorizar (RF-16)");
+        chkSoloPendientes = new JCheckBox("Mostrar solo movimientos PENDIENTES por autorizar");
         chkSoloPendientes.setOpaque(false);
         chkSoloPendientes.setFont(new Font("Segoe UI", Font.BOLD, 13));
         chkSoloPendientes.setForeground(EstiloGUI.CAFE_OSCURO);
         chkSoloPendientes.addActionListener(e -> cargarMovimientos());
 
         panelTop.add(lblTitulo, BorderLayout.WEST);
-        panelTop.add(chkSoloPendientes, BorderLayout.EAST);
+        JPanel filtro = new JPanel(new BorderLayout());
+        EstiloGUI.tarjeta(filtro, null, null);
+        filtro.add(chkSoloPendientes);
+        panelTop.add(filtro, BorderLayout.EAST);
         panelCentro.add(panelTop, BorderLayout.NORTH);
 
         // Pestañas a la izquierda: Historial Kardex y Alertas de Stock Bajo
         JTabbedPane tabs = new JTabbedPane();
-        tabs.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        EstiloGUI.prepararPestanas(tabs);
 
         String[] colsKardex = {"ID Mov", "Fecha", "Producto", "Evento Kardex", "Flujo", "Cantidad", "Stock Ant.", "Stock Nuevo", "Estado", "Motivo / Soporte", "Obs. Autorización"};
         modeloKardex = new DefaultTableModel(colsKardex, 0) {
@@ -243,7 +218,8 @@ public class VentanaInventarioGUI extends JFrame {
                 lblSeleccion.setText("Movimiento seleccionado: #" + idMovimientoSeleccionado + " | Estado: " + est);
             }
         });
-        tabs.addTab("Movimientos de Kardex (RF-17)", new JScrollPane(tablaKardex));
+        EstiloGUI.anchos(tablaKardex, 32, 124, 116, 95, 64, 44, 50, 52, 94, 112, 120);
+        tabs.addTab("Movimientos de Kardex", EstiloGUI.icono("inventario", EstiloGUI.VERDE, 17), EstiloGUI.marcoTabla(tablaKardex));
 
         String[] colsAlertas = {"ID Prod", "Producto", "Categoría", "Stock Actual", "Stock Mínimo", "Estado"};
         modeloAlertas = new DefaultTableModel(colsAlertas, 0) {
@@ -252,13 +228,12 @@ public class VentanaInventarioGUI extends JFrame {
         };
         tablaAlertas = new JTable(modeloAlertas);
         EstiloGUI.configurarTabla(tablaAlertas);
-        tabs.addTab("Alertas de Stock Bajo (RF-06)", new JScrollPane(tablaAlertas));
+        tabs.addTab("Alertas de Stock Bajo", EstiloGUI.icono("lista", EstiloGUI.VERDE, 17), EstiloGUI.marcoTabla(tablaAlertas));
 
         // Panel Derecho con Solicitud + Autorización
         JPanel panelDerecho = new JPanel();
-        panelDerecho.setBackground(EstiloGUI.BLANCO);
-        panelDerecho.setBorder(BorderFactory.createTitledBorder("Operaciones de Kardex"));
-        panelDerecho.setPreferredSize(new Dimension(340, 520));
+        EstiloGUI.tarjeta(panelDerecho, "Operaciones de Kardex", "caja");
+        panelDerecho.setPreferredSize(new Dimension(345, 575));
         panelDerecho.setLayout(new GridBagLayout());
 
         GridBagConstraints gbc = new GridBagConstraints();
@@ -299,7 +274,7 @@ public class VentanaInventarioGUI extends JFrame {
         gbc.insets = new Insets(4, 8, 8, 8);
         panelDerecho.add(sep, gbc);
 
-        JLabel lblAut = new JLabel("Autorización de Kardex (RF-16 / RN-04)");
+        JLabel lblAut = new JLabel("Autorización de Kardex", EstiloGUI.icono("aprobar", EstiloGUI.VERDE, 19), SwingConstants.LEADING);
         lblAut.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblAut.setForeground(EstiloGUI.CAFE_OSCURO);
         gbc.gridy = y++;
@@ -313,7 +288,7 @@ public class VentanaInventarioGUI extends JFrame {
         btnAprobar = new JButton("Aprobar");
         btnRechazar = new JButton("Rechazar");
         EstiloGUI.prepararBoton(btnAprobar, true);
-        EstiloGUI.prepararBoton(btnRechazar, false);
+        EstiloGUI.prepararAlternativo(btnRechazar, "rechazar", new Color(249, 211, 207), new Color(118, 46, 42));
         btnAprobar.addActionListener(e -> decidirSeleccionado(true));
         btnRechazar.addActionListener(e -> decidirSeleccionado(false));
         panelBtnsAut.add(btnAprobar);
@@ -323,7 +298,7 @@ public class VentanaInventarioGUI extends JFrame {
         panelDerecho.add(panelBtnsAut, gbc);
 
         JButton btnRefrescar = new JButton("Refrescar Kardex y Alertas");
-        EstiloGUI.prepararBoton(btnRefrescar, false);
+        EstiloGUI.prepararAlternativo(btnRefrescar, "refrescar", EstiloGUI.MENTA, EstiloGUI.PETROLEO);
         btnRefrescar.addActionListener(e -> recargarTodo());
         gbc.gridy = y++;
         gbc.insets = new Insets(10, 8, 4, 8);
@@ -333,15 +308,18 @@ public class VentanaInventarioGUI extends JFrame {
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
         panelCentro.add(tabs, BorderLayout.CENTER);
-        panelCentro.add(panelDerecho, BorderLayout.EAST);
+        panelCentro.add(EstiloGUI.desplazarFormulario(panelDerecho), BorderLayout.EAST);
         panelCentro.add(lblSeleccion, BorderLayout.SOUTH);
 
         panelFondo.add(panelCentro, BorderLayout.CENTER);
+        EstiloGUI.estilizarCampos(panelCentro);
         setContentPane(panelFondo);
+        EstiloGUI.dimensionar(this, 1500, 850, true);
     }
 
     private int agregarCampo(JPanel panel, GridBagConstraints gbc, int y, String etiqueta, JComponent comp) {
         JLabel lbl = new JLabel(etiqueta);
+        lbl.setLabelFor(comp);
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
         gbc.insets = new Insets(3, 8, 2, 8);
         gbc.gridy = y++;

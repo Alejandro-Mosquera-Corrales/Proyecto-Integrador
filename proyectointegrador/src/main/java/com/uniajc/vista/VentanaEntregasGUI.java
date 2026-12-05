@@ -53,9 +53,19 @@ public class VentanaEntregasGUI extends JFrame {
         String r = usuario.getRol() != null && usuario.getRol().getNombreRol() != null
                 ? usuario.getRol().getNombreRol().toUpperCase() : "";
         boolean puedeProgramar = r.contains("ADMIN") || r.contains("VENDEDOR");
-        boolean puedeAvanzar = r.contains("ADMIN") || r.contains("TRANSPORTADOR");
         btnProgramar.setEnabled(puedeProgramar);
-        btnAvanzarEstado.setEnabled(puedeAvanzar);
+        configurarAvance(null);
+    }
+
+    private void configurarAvance(EstadoEntrega actual) {
+        EstadoEntrega siguiente = actual == null ? null : actual.siguiente();
+        cmbNuevoEstado.removeAllItems();
+        if (siguiente != null) cmbNuevoEstado.addItem(siguiente);
+        String rol = usuario.getRol() == null ? "" : usuario.getRol().getNombreRol();
+        String permiso = rol == null ? "" : rol.toUpperCase(java.util.Locale.ROOT);
+        boolean habilitado = siguiente != null && (permiso.contains("ADMIN") || permiso.contains("TRANSPORTADOR"));
+        cmbNuevoEstado.setEnabled(habilitado);
+        btnAvanzarEstado.setEnabled(habilitado);
     }
 
     private void cargarTransportadores() {
@@ -93,7 +103,7 @@ public class VentanaEntregasGUI extends JFrame {
                 });
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al cargar entregas: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al cargar entregas: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -112,19 +122,19 @@ public class VentanaEntregasGUI extends JFrame {
                     transp
             );
             if (ok) {
-                JOptionPane.showMessageDialog(this, "Entrega programada en estado 'En bodega' (RF-19).");
+                JOptionPane.showMessageDialog(this, "Entrega programada en estado 'En bodega'.");
                 limpiar();
                 cargarEntregas();
             }
         } catch (NumberFormatException nfe) {
             JOptionPane.showMessageDialog(this, "El ID de la venta debe ser numérico.", "Validación", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo programar la entrega", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "No se pudo programar la entrega", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void avanzarEstado() {
-        if (idEntregaSeleccionada <= 0) {
+        if (idEntregaSeleccionada <= 0 || cmbNuevoEstado.getSelectedItem() == null) {
             JOptionPane.showMessageDialog(this, "Seleccione una entrega de la tabla.", "Validación", JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -138,16 +148,16 @@ public class VentanaEntregasGUI extends JFrame {
             );
             if (ok) {
                 JOptionPane.showMessageDialog(this,
-                        "Estado de entrega #" + idEntregaSeleccionada + " actualizado a '" + nuevoEst + "' (RF-21).\n"
-                        + "El inventario NO se vuelve a descontar (RN-08).");
+                        "Estado de entrega #" + idEntregaSeleccionada + " actualizado a '" + nuevoEst + "'.");
                 cargarEntregas();
             } else {
                 JOptionPane.showMessageDialog(this,
-                        "No se pudo actualizar el estado. Verifique que usted sea el transportador asignado.",
+                        "La entrega cambió desde que se cargó. Selecciónala de nuevo para revisar su estado.",
                         "Advertencia", JOptionPane.WARNING_MESSAGE);
+                cargarEntregas();
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Transición inválida", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "No se pudo actualizar la entrega", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -160,7 +170,7 @@ public class VentanaEntregasGUI extends JFrame {
         txtTelRecibe.setText("");
         txtObservacion.setText("");
         tablaEntregas.clearSelection();
-        lblSeleccion.setText("Flujo obligatorio (RN-08): En bodega -> En ruta -> Entregado.");
+        lblSeleccion.setText("");
     }
 
     private void initComponents() {
@@ -199,12 +209,12 @@ public class VentanaEntregasGUI extends JFrame {
         panelCentro.setBackground(EstiloGUI.FONDO);
         panelCentro.setBorder(BorderFactory.createEmptyBorder(6, 18, 14, 18));
 
-        JLabel lblTitulo = new JLabel("Control Logístico de Entregas a Domicilio (RF-19, RF-20, RF-21)");
+        JLabel lblTitulo = new JLabel("Control Logístico de Entregas a Domicilio");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
         panelCentro.add(lblTitulo, BorderLayout.NORTH);
 
-        String[] cols = {"ID Entrega", "ID Venta", "Dirección", "Recibe", "Doc. Recibe", "Teléfono", "Transportador", "Estado", "Programada", "Salida Bodega", "Entregado", "Observación"};
+        String[] cols = {"ID Entrega", "ID Venta", "Dirección", "Recibe", "Doc. Recibe", "Teléfono", "Transportador", "Estado", "Programada", "Salida de bodega", "Fecha de entrega", "Observación"};
         modeloTabla = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -212,17 +222,20 @@ public class VentanaEntregasGUI extends JFrame {
         tablaEntregas = new JTable(modeloTabla);
         EstiloGUI.configurarTabla(tablaEntregas);
         tablaEntregas.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && tablaEntregas.getSelectedRow() >= 0) {
-                int mf = tablaEntregas.convertRowIndexToModel(tablaEntregas.getSelectedRow());
-                idEntregaSeleccionada = (int) modeloTabla.getValueAt(mf, 0);
-                Object est = modeloTabla.getValueAt(mf, 7);
-                lblSeleccion.setText("Entrega seleccionada: #" + idEntregaSeleccionada + " | Estado actual: " + est);
-                if (est == EstadoEntrega.EN_BODEGA) {
-                    cmbNuevoEstado.setSelectedItem(EstadoEntrega.EN_RUTA);
-                } else if (est == EstadoEntrega.EN_RUTA) {
-                    cmbNuevoEstado.setSelectedItem(EstadoEntrega.ENTREGADO);
-                }
+            if (e.getValueIsAdjusting()) return;
+            int fila = tablaEntregas.getSelectedRow();
+            if (fila < 0) {
+                idEntregaSeleccionada = 0;
+                lblSeleccion.setText("");
+                configurarAvance(null);
+                return;
             }
+
+            int mf = tablaEntregas.convertRowIndexToModel(fila);
+            idEntregaSeleccionada = (int) modeloTabla.getValueAt(mf, 0);
+            EstadoEntrega estado = (EstadoEntrega) modeloTabla.getValueAt(mf, 7);
+            lblSeleccion.setText("Entrega seleccionada: #" + idEntregaSeleccionada + " | Estado actual: " + estado);
+            configurarAvance(estado);
         });
 
         JPanel panelForm = new JPanel(new GridBagLayout());
@@ -244,7 +257,7 @@ public class VentanaEntregasGUI extends JFrame {
         txtTelRecibe = new JTextField();
         cmbTransportador = new JComboBox<>();
         txtObservacion = new JTextField();
-        cmbNuevoEstado = new JComboBox<>(new EstadoEntrega[]{EstadoEntrega.EN_RUTA, EstadoEntrega.ENTREGADO});
+        cmbNuevoEstado = new JComboBox<>();
 
         y = agregarCampo(panelForm, gbc, y, "ID de Venta Asociada *", txtIdVenta);
         y = agregarCampo(panelForm, gbc, y, "Dirección de Entrega *", txtDireccion);
@@ -266,7 +279,7 @@ public class VentanaEntregasGUI extends JFrame {
         gbc.insets = new Insets(4, 8, 6, 8);
         panelForm.add(sep, gbc);
 
-        y = agregarCampo(panelForm, gbc, y, "Avanzar Estado (RF-21 / RN-08):", cmbNuevoEstado);
+        y = agregarCampo(panelForm, gbc, y, "Avanzar Estado:", cmbNuevoEstado);
 
         btnAvanzarEstado = new JButton("Confirmar Nuevo Estado");
         btnRefrescar = new JButton("Refrescar Entregas");
@@ -283,7 +296,7 @@ public class VentanaEntregasGUI extends JFrame {
         gbc.insets = new Insets(8, 8, 4, 8);
         panelForm.add(panelBtns, gbc);
 
-        lblSeleccion = new JLabel("Flujo obligatorio (RN-08): En bodega -> En ruta -> Entregado.");
+        lblSeleccion = new JLabel("");
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
         panelCentro.add(new JScrollPane(tablaEntregas), BorderLayout.CENTER);

@@ -79,7 +79,7 @@ public class MovimientoInventarioDAO {
             }
 
             if (idEstadoActual != EstadoMovimiento.PENDIENTE.getId()) {
-                throw new SQLException("El movimiento #" + idMovimiento + " ya fue decidido previamente (RN-05).");
+                throw new SQLException("El movimiento #" + idMovimiento + " ya fue decidido previamente.");
             }
 
             if (!aprobar) {

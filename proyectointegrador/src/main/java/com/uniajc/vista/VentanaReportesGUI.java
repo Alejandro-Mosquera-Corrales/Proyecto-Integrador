@@ -11,8 +11,11 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 
 public class VentanaReportesGUI extends JFrame {
 
@@ -27,6 +30,10 @@ public class VentanaReportesGUI extends JFrame {
     private JLabel lblClientes;
     private JLabel lblProductos;
     private JLabel lblPendientes;
+    private final JLabel resumenStock = new JLabel();
+    private final JLabel resumenVentas = new JLabel();
+    private final Tendencia tendenciaVentas = new Tendencia("Importe de las ventas registradas por día");
+    private final Tendencia tendenciaCartera = new Tendencia("Saldo pendiente por fecha de la venta");
 
     private JTable tablaStockBajo;
     private DefaultTableModel modeloStockBajo;
@@ -56,21 +63,35 @@ public class VentanaReportesGUI extends JFrame {
 
             BigDecimal sumaVentas = BigDecimal.ZERO;
             BigDecimal sumaSaldos = BigDecimal.ZERO;
+            NavigableMap<LocalDate, BigDecimal> ventasPorDia = new TreeMap<>();
+            NavigableMap<LocalDate, BigDecimal> saldosPorDia = new TreeMap<>();
             for (Venta v : ventas) {
                 if (v.getTotalVenta() != null) sumaVentas = sumaVentas.add(v.getTotalVenta());
                 if (v.getSaldoPendiente() != null) sumaSaldos = sumaSaldos.add(v.getSaldoPendiente());
+                if (v.getFechaVenta() != null) {
+                    LocalDate dia = v.getFechaVenta().toLocalDate();
+                    if (v.getTotalVenta() != null) ventasPorDia.merge(dia, v.getTotalVenta(), BigDecimal::add);
+                    if (v.getSaldoPendiente() != null) saldosPorDia.merge(dia, v.getSaldoPendiente(), BigDecimal::add);
+                }
             }
+            tendenciaVentas.actualizar(List.copyOf(ventasPorDia.values()));
+            tendenciaCartera.actualizar(List.copyOf(saldosPorDia.values()));
 
             int entregasActivas = 0;
             for (Entrega e : entregas) {
-                if (e.getEstado() != EstadoEntrega.ENTREGADO) entregasActivas++;
+                if (e.getEstado().siguiente() != null) entregasActivas++;
             }
 
-            lblTotalVentas.setText("<html><center><b>Total Vendido</b><br>$" + sumaVentas + " (" + ventas.size() + " ventas)</center></html>");
-            lblSaldoPorCobrar.setText("<html><center><b>Cartera / Saldo Pendiente</b><br>$" + sumaSaldos + "</center></html>");
-            lblClientes.setText("<html><center><b>Clientes Registrados</b><br>" + clientes.size() + "</center></html>");
-            lblProductos.setText("<html><center><b>Productos Catálogo</b><br>" + productos.size() + "</center></html>");
-            lblPendientes.setText("<html><center><b>Kardex Pend. / Entregas</b><br>" + movPendientes.size() + " / " + entregasActivas + "</center></html>");
+            lblTotalVentas.setText("$" + sumaVentas);
+            lblSaldoPorCobrar.setText("$" + sumaSaldos);
+            lblClientes.setText(String.valueOf(clientes.size()));
+            lblProductos.setText(String.valueOf(productos.size()));
+            lblPendientes.setText(movPendientes.size() + " / " + entregasActivas);
+
+            int stockActual = stockBajo.stream().mapToInt(Producto::getStockActual).sum();
+            int stockMinimo = stockBajo.stream().mapToInt(Producto::getStockMinimo).sum();
+            resumenStock.setText(stockBajo.size() + " con alerta   |   Stock actual: " + stockActual + "   |   Stock mínimo: " + stockMinimo);
+            resumenVentas.setText(ventas.size() + " ventas   |   Total: $" + sumaVentas + "   |   Pendiente: $" + sumaSaldos);
 
             modeloStockBajo.setRowCount(0);
             for (Producto p : stockBajo) {
@@ -96,74 +117,54 @@ public class VentanaReportesGUI extends JFrame {
                 });
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al generar reportes: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al generar reportes: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void initComponents() {
         setTitle("Mobilia Haus - Reportes Generales y Auditoría");
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        setSize(1120, 660);
-        setLocationRelativeTo(null);
 
-        JPanel panelFondo = new JPanel(new BorderLayout(0, 12));
-        panelFondo.setBackground(EstiloGUI.FONDO);
-
-        JPanel panelHeader = new JPanel(new BorderLayout());
-        panelHeader.setBackground(EstiloGUI.CAFE_OSCURO);
-        panelHeader.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-
-        JPanel panelMarca = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        panelMarca.setOpaque(false);
-        JLabel lblLogo = new JLabel();
-        EstiloGUI.ponerLogo(lblLogo, 48, 48);
-        JLabel lblMarca = new JLabel("Mobilia Haus");
-        lblMarca.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblMarca.setForeground(Color.WHITE);
-        panelMarca.add(lblLogo);
-        panelMarca.add(lblMarca);
-
-        String rolStr = usuario.getRol() != null ? usuario.getRol().getNombreRol() : "Sin rol";
-        JLabel lblUser = new JLabel("Usuario: " + usuario.getNombreCompleto() + " | Rol: " + rolStr);
-        lblUser.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblUser.setForeground(Color.WHITE);
-
-        panelHeader.add(panelMarca, BorderLayout.WEST);
-        panelHeader.add(lblUser, BorderLayout.EAST);
-        panelFondo.add(panelHeader, BorderLayout.NORTH);
+        JPanel panelFondo = EstiloGUI.fondo(true);
+        panelFondo.add(EstiloGUI.encabezado(usuario, false), BorderLayout.NORTH);
 
         JPanel panelCentro = new JPanel(new BorderLayout(14, 14));
-        panelCentro.setBackground(EstiloGUI.FONDO);
+        panelCentro.setOpaque(false);
         panelCentro.setBorder(BorderFactory.createEmptyBorder(6, 18, 18, 18));
 
         JPanel panelTop = new JPanel(new BorderLayout());
         panelTop.setOpaque(false);
-        JLabel lblTitulo = new JLabel("Tablero Ejecutivo y Auditoría de Indicadores");
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
+        JPanel lblTitulo = EstiloGUI.titulo("Tablero Ejecutivo y Auditoría de Indicadores", 27, null);
 
         JButton btnActualizar = new JButton("Actualizar Reportes");
         EstiloGUI.prepararBoton(btnActualizar, true);
         btnActualizar.addActionListener(e -> actualizarReportes());
 
+        JLabel detalle = new JLabel("Consolidado de ventas, cartera, inventario y cumplimiento de entregas.");
+        detalle.setBorder(BorderFactory.createEmptyBorder(3, 0, 0, 0));
+        lblTitulo.add(detalle, BorderLayout.SOUTH);
         panelTop.add(lblTitulo, BorderLayout.WEST);
         panelTop.add(btnActualizar, BorderLayout.EAST);
 
         JPanel panelTarjetas = new JPanel(new GridLayout(1, 5, 12, 12));
-        panelTarjetas.setBackground(EstiloGUI.FONDO);
+        panelTarjetas.setOpaque(false);
         panelTarjetas.setPreferredSize(new Dimension(1000, 82));
 
-        lblTotalVentas = crearTarjeta();
-        lblSaldoPorCobrar = crearTarjeta();
-        lblClientes = crearTarjeta();
-        lblProductos = crearTarjeta();
-        lblPendientes = crearTarjeta();
+        lblTotalVentas = new JLabel();
+        lblSaldoPorCobrar = new JLabel();
+        lblClientes = new JLabel();
+        lblProductos = new JLabel();
+        lblPendientes = new JLabel();
 
-        panelTarjetas.add(lblTotalVentas);
-        panelTarjetas.add(lblSaldoPorCobrar);
-        panelTarjetas.add(lblClientes);
-        panelTarjetas.add(lblProductos);
-        panelTarjetas.add(lblPendientes);
+        JPanel tarjetaVentas = crearTarjeta("Total vendido", "carrito", lblTotalVentas);
+        JPanel tarjetaCartera = crearTarjeta("Cartera / Saldo pendiente", "pago", lblSaldoPorCobrar);
+        tarjetaVentas.add(tendenciaVentas, BorderLayout.EAST);
+        tarjetaCartera.add(tendenciaCartera, BorderLayout.EAST);
+        panelTarjetas.add(tarjetaVentas);
+        panelTarjetas.add(tarjetaCartera);
+        panelTarjetas.add(crearTarjeta("Clientes registrados", "clientes", lblClientes));
+        panelTarjetas.add(crearTarjeta("Productos catálogo", "caja", lblProductos));
+        panelTarjetas.add(crearTarjeta("Kardex pend. / Entregas", "documento", lblPendientes));
 
         JPanel panelNorteCentro = new JPanel(new BorderLayout(0, 12));
         panelNorteCentro.setOpaque(false);
@@ -178,8 +179,10 @@ public class VentanaReportesGUI extends JFrame {
         };
         tablaStockBajo = new JTable(modeloStockBajo);
         EstiloGUI.configurarTabla(tablaStockBajo);
-        JScrollPane sp1 = new JScrollPane(tablaStockBajo);
-        sp1.setBorder(BorderFactory.createTitledBorder("Productos con Alerta de Reposición (Stock <= Mínimo RF-06)"));
+        EstiloGUI.anchos(tablaStockBajo, 52, 176, 80, 88, 92);
+        prepararResumen(resumenStock, "inventario");
+        JPanel sp1 = EstiloGUI.seccionTabla("Productos con Alerta de Reposición (Stock ≤ Mínimo)",
+                "inventario", tablaStockBajo, resumenStock);
 
         String[] colsV = {"ID Venta", "Fecha", "Cliente", "Total Venta", "Saldo Pendiente", "Estado"};
         modeloVentas = new DefaultTableModel(colsV, 0) {
@@ -188,8 +191,10 @@ public class VentanaReportesGUI extends JFrame {
         };
         tablaVentas = new JTable(modeloVentas);
         EstiloGUI.configurarTabla(tablaVentas);
-        JScrollPane sp2 = new JScrollPane(tablaVentas);
-        sp2.setBorder(BorderFactory.createTitledBorder("Resumen de Ventas y Saldos por Cobrar (RF-10, RF-18)"));
+        EstiloGUI.anchos(tablaVentas, 55, 112, 116, 74, 93, 95);
+        prepararResumen(resumenVentas, "grafico");
+        JPanel sp2 = EstiloGUI.seccionTabla("Resumen de Ventas y Saldos por Cobrar",
+                "grafico", tablaVentas, resumenVentas);
 
         JPanel panelTablas = new JPanel(new GridLayout(1, 2, 14, 0));
         panelTablas.setOpaque(false);
@@ -198,15 +203,81 @@ public class VentanaReportesGUI extends JFrame {
 
         panelCentro.add(panelTablas, BorderLayout.CENTER);
         panelFondo.add(panelCentro, BorderLayout.CENTER);
+        EstiloGUI.estilizarCampos(panelCentro);
         setContentPane(panelFondo);
+        EstiloGUI.dimensionar(this, 1500, 850, true);
     }
 
-    private JLabel crearTarjeta() {
-        JLabel l = new JLabel("<html><center><b>Indicador</b><br>0</center></html>", SwingConstants.CENTER);
-        l.setOpaque(true);
-        l.setBackground(EstiloGUI.BLANCO);
-        l.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        l.setBorder(BorderFactory.createLineBorder(EstiloGUI.GRIS_BORDE));
-        return l;
+    private JPanel crearTarjeta(String titulo, String simbolo, JLabel valor) {
+        JPanel tarjeta = new JPanel(new BorderLayout(9, 0)) {
+            @Override public void doLayout() {
+                Component grafico = ((BorderLayout) getLayout()).getLayoutComponent(BorderLayout.EAST);
+                if (grafico != null) grafico.setVisible(getWidth() >= 255);
+                super.doLayout();
+            }
+        };
+        EstiloGUI.tarjeta(tarjeta, null, null);
+        JLabel icono = new JLabel(EstiloGUI.icono(simbolo, EstiloGUI.VERDE, 29), SwingConstants.CENTER);
+        icono.setOpaque(true);
+        icono.setBackground(EstiloGUI.MENTA);
+        icono.setPreferredSize(new Dimension(43, 43));
+        JLabel nombre = new JLabel(titulo);
+        nombre.setFont(EstiloGUI.fuente(Font.BOLD, 12));
+        valor.setFont(EstiloGUI.fuente(Font.BOLD, 21));
+        valor.setForeground(EstiloGUI.TINTA);
+        JPanel datos = new JPanel(new GridLayout(2, 1));
+        datos.setOpaque(false);
+        datos.add(nombre);
+        datos.add(valor);
+        tarjeta.add(icono, BorderLayout.WEST);
+        tarjeta.add(datos, BorderLayout.CENTER);
+        return tarjeta;
+    }
+
+    private void prepararResumen(JLabel resumen, String simbolo) {
+        resumen.setOpaque(true);
+        resumen.setBackground(EstiloGUI.MENTA);
+        resumen.setForeground(EstiloGUI.TINTA);
+        resumen.setIcon(EstiloGUI.icono(simbolo, EstiloGUI.VERDE, 21));
+        resumen.setIconTextGap(9);
+        resumen.setFont(EstiloGUI.fuente(Font.BOLD, 12));
+        resumen.setBorder(BorderFactory.createEmptyBorder(9, 8, 9, 8));
+    }
+
+    private static final class Tendencia extends JPanel {
+        private List<BigDecimal> valores = List.of();
+
+        Tendencia(String descripcion) {
+            setOpaque(false);
+            setToolTipText(descripcion);
+            getAccessibleContext().setAccessibleName(descripcion);
+            setPreferredSize(new Dimension(55, 40));
+        }
+
+        void actualizar(List<BigDecimal> valores) {
+            this.valores = valores;
+            repaint();
+        }
+
+        @Override protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (valores.size() < 2) return;
+            double inferior = valores.stream().mapToDouble(BigDecimal::doubleValue).min().orElse(0);
+            double superior = valores.stream().mapToDouble(BigDecimal::doubleValue).max().orElse(0);
+            double rango = Math.max(1, superior - inferior);
+            Graphics2D dibujo = (Graphics2D) g.create();
+            dibujo.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            dibujo.setColor(EstiloGUI.VERDE);
+            dibujo.setStroke(new BasicStroke(1.6f));
+            java.awt.geom.Path2D linea = new java.awt.geom.Path2D.Double();
+            for (int i = 0; i < valores.size(); i++) {
+                double x = 3 + i * (getWidth() - 7d) / (valores.size() - 1);
+                double y = 10 + (1 - (valores.get(i).doubleValue() - inferior) / rango) * (getHeight() - 20);
+                if (i == 0) linea.moveTo(x, y);
+                else linea.lineTo(x, y);
+            }
+            dibujo.draw(linea);
+            dibujo.dispose();
+        }
     }
 }

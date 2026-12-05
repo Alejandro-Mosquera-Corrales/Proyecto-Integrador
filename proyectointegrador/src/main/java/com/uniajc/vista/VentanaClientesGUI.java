@@ -59,7 +59,7 @@ public class VentanaClientesGUI extends JFrame {
                 });
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al listar clientes: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al listar clientes: " + MensajesUsuario.error(ex), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -81,7 +81,7 @@ public class VentanaClientesGUI extends JFrame {
                 JOptionPane.showMessageDialog(this, "No se encontró cliente con documento: " + doc);
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Búsqueda", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Búsqueda", JOptionPane.WARNING_MESSAGE);
         }
     }
 
@@ -96,12 +96,12 @@ public class VentanaClientesGUI extends JFrame {
                     txtDireccion.getText().trim()
             );
             if (ok) {
-                JOptionPane.showMessageDialog(this, "Cliente registrado exitosamente en PostgreSQL.");
+                JOptionPane.showMessageDialog(this, "Cliente registrado.");
                 limpiar();
                 cargarDatos();
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo guardar el cliente", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "No se pudo guardar el cliente", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -132,48 +132,21 @@ public class VentanaClientesGUI extends JFrame {
     private void initComponents() {
         setTitle("Mobilia Haus - Clientes");
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        setSize(1060, 640);
-        setLocationRelativeTo(null);
 
-        JPanel panelFondo = new JPanel(new BorderLayout(0, 10));
-        panelFondo.setBackground(EstiloGUI.FONDO);
-
-        JPanel panelHeader = new JPanel(new BorderLayout());
-        panelHeader.setBackground(EstiloGUI.CAFE_OSCURO);
-        panelHeader.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-
-        JPanel panelMarca = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        panelMarca.setOpaque(false);
-        JLabel lblLogo = new JLabel();
-        EstiloGUI.ponerLogo(lblLogo, 48, 48);
-        JLabel lblMarca = new JLabel("Mobilia Haus");
-        lblMarca.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblMarca.setForeground(Color.WHITE);
-        panelMarca.add(lblLogo);
-        panelMarca.add(lblMarca);
-
-        String rolStr = usuario.getRol() != null ? usuario.getRol().getNombreRol() : "Sin rol";
-        JLabel lblUser = new JLabel("Usuario: " + usuario.getNombreCompleto() + " | Rol: " + rolStr);
-        lblUser.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblUser.setForeground(Color.WHITE);
-
-        panelHeader.add(panelMarca, BorderLayout.WEST);
-        panelHeader.add(lblUser, BorderLayout.EAST);
-        panelFondo.add(panelHeader, BorderLayout.NORTH);
+        JPanel panelFondo = EstiloGUI.fondo(false);
+        panelFondo.add(EstiloGUI.encabezado(usuario, false), BorderLayout.NORTH);
 
         JPanel panelCentro = new JPanel(new BorderLayout(14, 10));
-        panelCentro.setBackground(EstiloGUI.FONDO);
+        panelCentro.setOpaque(false);
         panelCentro.setBorder(BorderFactory.createEmptyBorder(6, 18, 14, 18));
 
         JPanel panelTop = new JPanel(new BorderLayout());
         panelTop.setOpaque(false);
-        JLabel lblTitulo = new JLabel("Gestión de Clientes (RF-03)");
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
+        JPanel lblTitulo = EstiloGUI.titulo("Gestión de Clientes", 27, "clientes");
 
         JPanel panelBusq = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        panelBusq.setOpaque(false);
-        txtBuscarDoc = new JTextField(16);
+        EstiloGUI.tarjeta(panelBusq, null, null);
+        txtBuscarDoc = new JTextField(14);
         JButton btnBuscar = new JButton("Buscar Documento");
         JButton btnTodos = new JButton("Ver Todos");
         EstiloGUI.prepararBoton(btnBuscar, true);
@@ -201,9 +174,8 @@ public class VentanaClientesGUI extends JFrame {
         });
 
         JPanel panelForm = new JPanel(new GridBagLayout());
-        panelForm.setBackground(EstiloGUI.BLANCO);
-        panelForm.setBorder(BorderFactory.createTitledBorder("Formulario de Cliente"));
-        panelForm.setPreferredSize(new Dimension(295, 450));
+        EstiloGUI.tarjeta(panelForm, "Formulario de Cliente", "clientes");
+        panelForm.setPreferredSize(new Dimension(320, 540));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 8, 4, 8);
@@ -250,16 +222,20 @@ public class VentanaClientesGUI extends JFrame {
         lblSeleccion = new JLabel("Complete el formulario para registrar un nuevo cliente.");
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
-        panelCentro.add(new JScrollPane(tablaDatos), BorderLayout.CENTER);
-        panelCentro.add(panelForm, BorderLayout.EAST);
+        EstiloGUI.anchos(tablaDatos, 34, 96, 80, 102, 93, 160, 220);
+        panelCentro.add(EstiloGUI.marcoTabla(tablaDatos), BorderLayout.CENTER);
+        panelCentro.add(EstiloGUI.desplazarFormulario(panelForm), BorderLayout.EAST);
         panelCentro.add(lblSeleccion, BorderLayout.SOUTH);
 
         panelFondo.add(panelCentro, BorderLayout.CENTER);
+        EstiloGUI.estilizarCampos(panelCentro);
         setContentPane(panelFondo);
+        EstiloGUI.dimensionar(this, 1500, 850, true);
     }
 
     private int agregarCampo(JPanel panel, GridBagConstraints gbc, int y, String etiqueta, JComponent comp) {
         JLabel lbl = new JLabel(etiqueta);
+        lbl.setLabelFor(comp);
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
         gbc.gridy = y++;
         panel.add(lbl, gbc);

@@ -54,13 +54,17 @@ public class UsuarioDAO {
         return false;
     }
 
-    public boolean actualizarEstadoYRol(int idUsuario, int idRol, EstadoUsuario nuevoEstado) throws SQLException {
-        String sql = "UPDATE public.usuario SET id_rol = ?, id_est_usuario = ? WHERE id_usuario = ?";
+    public boolean actualizarAcceso(int idUsuario, String nombreUsuario, String hash, int idRol,
+                                   EstadoUsuario estado) throws SQLException {
+        String sql = "UPDATE public.usuario SET nombre_usuario = ?, contrasena = COALESCE(?, contrasena), "
+                + "id_rol = ?, id_est_usuario = ? WHERE id_usuario = ?";
         Connection conn = ConexionPostgresDatabase.getInstancia().getConexion();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, idRol);
-            ps.setInt(2, nuevoEstado.getId());
-            ps.setInt(3, idUsuario);
+            ps.setString(1, nombreUsuario);
+            ps.setString(2, hash);
+            ps.setInt(3, idRol);
+            ps.setInt(4, estado.getId());
+            ps.setInt(5, idUsuario);
             return ps.executeUpdate() > 0;
         }
     }

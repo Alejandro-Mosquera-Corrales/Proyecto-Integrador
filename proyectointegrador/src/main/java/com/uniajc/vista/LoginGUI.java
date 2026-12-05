@@ -1,4 +1,4 @@
-// Autor: Jahel Gutiérrez | Commit 6: Ventana de inicio de sesion en Swing con estetica Mobilia Haus (RF-01)
+// Autor: Jahel Gutiérrez | Inicio de sesión Swing (RF-01)
 package com.uniajc.vista;
 
 import com.uniajc.controlador.ControladorAuth;
@@ -8,21 +8,9 @@ import javax.swing.*;
 import java.awt.*;
 
 public class LoginGUI extends JFrame {
-
     private final ControladorAuth controladorAuth;
-    private JPanel panelFondo;
-    private JPanel panelTarjeta;
-    private JLabel lblLogo;
-    private JLabel lblTitulo;
-    private JLabel lblSubtitulo;
-    private JLabel lblUsuario;
-    private JTextField txtUsuario;
-    private JLabel lblContrasena;
-    private JPasswordField txtContrasena;
-    private JButton btnIngresar;
-    private JButton btnConsola;
-    private JButton btnSalir;
-    private JLabel lblAyuda;
+    private final JTextField txtUsuario = new JTextField();
+    private final JPasswordField txtContrasena = new JPasswordField();
 
     public LoginGUI() {
         this(new ControladorAuth());
@@ -31,18 +19,6 @@ public class LoginGUI extends JFrame {
     public LoginGUI(ControladorAuth controladorAuth) {
         this.controladorAuth = controladorAuth;
         initComponents();
-        configurarVentana();
-    }
-
-    private void configurarVentana() {
-        setTitle("Mobilia Haus - Inicio de sesión");
-        setLocationRelativeTo(null);
-        setResizable(false);
-        EstiloGUI.ponerLogo(lblLogo, 175, 175);
-        EstiloGUI.prepararBoton(btnIngresar, true);
-        EstiloGUI.prepararBoton(btnConsola, false);
-        EstiloGUI.prepararBoton(btnSalir, false);
-        getRootPane().setDefaultButton(btnIngresar);
     }
 
     private void iniciarSesion() {
@@ -55,10 +31,7 @@ public class LoginGUI extends JFrame {
             menu.setVisible(true);
             dispose();
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this,
-                    ex.getMessage(),
-                    "Acceso denegado",
-                    JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, MensajesUsuario.error(ex), "Acceso denegado", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -71,133 +44,131 @@ public class LoginGUI extends JFrame {
     }
 
     private void initComponents() {
-        panelFondo = new JPanel();
-        panelTarjeta = new JPanel();
-        lblLogo = new JLabel();
-        lblTitulo = new JLabel();
-        lblSubtitulo = new JLabel();
-        lblUsuario = new JLabel();
-        txtUsuario = new JTextField();
-        lblContrasena = new JLabel();
-        txtContrasena = new JPasswordField();
-        btnIngresar = new JButton();
-        btnConsola = new JButton();
-        btnSalir = new JButton();
-        lblAyuda = new JLabel();
-
+        setTitle("Mobilia Haus - Inicio de sesión");
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        JPanel fondo = EstiloGUI.fondo(true);
+        fondo.add(EstiloGUI.encabezado(null, true), BorderLayout.NORTH);
 
-        panelFondo.setBackground(EstiloGUI.FONDO);
-        panelTarjeta.setBackground(EstiloGUI.BLANCO);
-        panelTarjeta.setBorder(BorderFactory.createLineBorder(EstiloGUI.GRIS_BORDE));
+        JPanel centro = new JPanel(new GridBagLayout());
+        centro.setOpaque(false);
 
-        lblLogo.setHorizontalAlignment(SwingConstants.CENTER);
-        lblLogo.setText("Mobilia Haus");
+        JPanel marca = new JPanel(new BorderLayout());
+        marca.setOpaque(false);
+        marca.add(EstiloGUI.marcaAcceso(), BorderLayout.CENTER);
+        marca.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1, EstiloGUI.GRIS_BORDE),
+                BorderFactory.createEmptyBorder(10, 0, 10, 22)));
 
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        lblTitulo.setForeground(EstiloGUI.CAFE_OSCURO);
-        lblTitulo.setText("MOBILIA HAUS");
+        JPanel formulario = new JPanel();
+        formulario.setOpaque(false);
+        formulario.setLayout(new BoxLayout(formulario, BoxLayout.Y_AXIS));
 
-        lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        lblSubtitulo.setForeground(new Color(110, 110, 110));
-        lblSubtitulo.setText("Sistema de Gestión de Inventario (Kardex) y Ventas");
+        JLabel usuario = etiqueta("Usuario", txtUsuario);
+        JLabel contrasena = etiqueta("Contraseña", txtContrasena);
 
-        lblUsuario.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblUsuario.setForeground(EstiloGUI.CAFE_OSCURO);
-        lblUsuario.setText("Usuario");
+        JToggleButton verContrasena = EstiloGUI.visibilidadContrasena(txtContrasena);
 
-        txtUsuario.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        JButton ingresar = new JButton("Ingresar");
+        JButton salir = new JButton("Salir");
+        EstiloGUI.prepararBoton(ingresar, true);
+        EstiloGUI.prepararBoton(salir, false);
+        ingresar.setIcon(EstiloGUI.icono("entrar", Color.WHITE, 30));
+        salir.setIcon(EstiloGUI.icono("salir", EstiloGUI.VERDE, 24));
+        ingresar.setFont(EstiloGUI.fuente(Font.BOLD, 21));
+        salir.setFont(EstiloGUI.fuente(Font.BOLD, 18));
+        ingresar.setPreferredSize(new Dimension(223, 72));
+        salir.setPreferredSize(new Dimension(146, 72));
+        ingresar.addActionListener(e -> iniciarSesion());
+        salir.addActionListener(e -> System.exit(0));
+        JPanel botones = new JPanel(new BorderLayout());
+        botones.setOpaque(false);
+        botones.add(ingresar, BorderLayout.WEST);
+        botones.add(salir, BorderLayout.EAST);
 
-        lblContrasena.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblContrasena.setForeground(EstiloGUI.CAFE_OSCURO);
-        lblContrasena.setText("Contraseña");
+        JButton consola = new JButton("Modo Consola");
+        consola.setOpaque(false);
+        consola.setContentAreaFilled(false);
+        consola.setBorder(BorderFactory.createEmptyBorder(7, 1, 0, 1));
+        consola.setForeground(EstiloGUI.PETROLEO);
+        consola.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        consola.addActionListener(e -> abrirModoConsola());
+        JPanel barraOpciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        barraOpciones.setOpaque(false);
+        barraOpciones.add(consola);
 
-        txtContrasena.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        agregar(formulario, EstiloGUI.titulo("MOBILIA HAUS", 48, null));
+        formulario.add(Box.createVerticalStrut(43));
+        agregar(formulario, usuario);
+        formulario.add(Box.createVerticalStrut(6));
+        agregar(formulario, campo(txtUsuario, "usuario", null));
+        formulario.add(Box.createVerticalStrut(14));
+        agregar(formulario, contrasena);
+        formulario.add(Box.createVerticalStrut(6));
+        agregar(formulario, campo(txtContrasena, "candado", verContrasena));
+        formulario.add(Box.createVerticalStrut(28));
+        agregar(formulario, botones);
+        agregar(formulario, barraOpciones);
 
-        btnIngresar.setText("Ingresar");
-        btnIngresar.addActionListener(evt -> iniciarSesion());
+        GridBagConstraints lugar = new GridBagConstraints();
+        lugar.gridy = 0;
+        lugar.gridx = 0;
+        lugar.fill = GridBagConstraints.BOTH;
+        lugar.weightx = .19;
+        lugar.insets = new Insets(16, 28, 16, 36);
+        centro.add(marca, lugar);
+        lugar.gridx = 1;
+        lugar.fill = GridBagConstraints.HORIZONTAL;
+        lugar.weightx = .51;
+        lugar.insets = new Insets(16, 0, 16, 12);
+        centro.add(formulario, lugar);
+        lugar.gridx = 2;
+        lugar.weightx = .30;
+        centro.add(Box.createHorizontalStrut(150), lugar);
 
-        btnConsola.setText("Modo Consola");
-        btnConsola.addActionListener(evt -> abrirModoConsola());
+        fondo.add(centro, BorderLayout.CENTER);
+        setContentPane(fondo);
+        getRootPane().setDefaultButton(ingresar);
+        EstiloGUI.dimensionar(this, 1460, 830, true);
+        addWindowFocusListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowGainedFocus(java.awt.event.WindowEvent e) {
+                txtUsuario.requestFocusInWindow();
+                removeWindowFocusListener(this);
+            }
+        });
+    }
 
-        btnSalir.setText("Salir");
-        btnSalir.addActionListener(evt -> System.exit(0));
+    private JLabel etiqueta(String texto, JComponent campo) {
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setLabelFor(campo);
+        etiqueta.setForeground(EstiloGUI.TINTA);
+        etiqueta.setFont(EstiloGUI.fuente(Font.BOLD, 18));
+        return etiqueta;
+    }
 
-        lblAyuda.setFont(new Font("Segoe UI", Font.ITALIC, 12));
-        lblAyuda.setForeground(new Color(120, 120, 120));
-        lblAyuda.setText("Conectado a PostgreSQL (Neon) bajo arquitectura MVC");
+    private JPanel campo(JTextField entrada, String simbolo, AbstractButton accion) {
+        JPanel panel = new JPanel(new BorderLayout(12, 0));
+        EstiloGUI.tarjeta(panel, null, null);
+        panel.setPreferredSize(new Dimension(340, 61));
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 61));
+        panel.add(new JLabel(EstiloGUI.icono(simbolo, EstiloGUI.VERDE, 24)), BorderLayout.WEST);
+        if (entrada instanceof JPasswordField clave) {
+            clave.setUI(new javax.swing.plaf.basic.BasicPasswordFieldUI());
+            clave.setEchoChar('•');
+        } else {
+            entrada.setUI(new javax.swing.plaf.basic.BasicTextFieldUI());
+        }
+        entrada.setOpaque(false);
+        entrada.setBorder(BorderFactory.createEmptyBorder());
+        entrada.setForeground(EstiloGUI.TINTA);
+        entrada.setCaretColor(EstiloGUI.TINTA);
+        entrada.setFont(EstiloGUI.fuente(Font.PLAIN, 18));
+        panel.add(entrada, BorderLayout.CENTER);
+        if (accion != null) panel.add(accion, BorderLayout.EAST);
+        return panel;
+    }
 
-        GroupLayout panelTarjetaLayout = new GroupLayout(panelTarjeta);
-        panelTarjeta.setLayout(panelTarjetaLayout);
-        panelTarjetaLayout.setHorizontalGroup(
-            panelTarjetaLayout.createParallelGroup(GroupLayout.Alignment.LEADING)
-            .addGroup(panelTarjetaLayout.createSequentialGroup()
-                .addGap(28, 28, 28)
-                .addComponent(lblLogo, GroupLayout.PREFERRED_SIZE, 190, GroupLayout.PREFERRED_SIZE)
-                .addGap(28, 28, 28)
-                .addGroup(panelTarjetaLayout.createParallelGroup(GroupLayout.Alignment.LEADING, false)
-                    .addComponent(lblTitulo)
-                    .addComponent(lblSubtitulo)
-                    .addComponent(lblUsuario)
-                    .addComponent(txtUsuario)
-                    .addComponent(lblContrasena)
-                    .addComponent(txtContrasena)
-                    .addGroup(panelTarjetaLayout.createSequentialGroup()
-                        .addComponent(btnIngresar, GroupLayout.PREFERRED_SIZE, 115, GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(btnConsola, GroupLayout.PREFERRED_SIZE, 125, GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(btnSalir, GroupLayout.PREFERRED_SIZE, 95, GroupLayout.PREFERRED_SIZE))
-                    .addComponent(lblAyuda, GroupLayout.DEFAULT_SIZE, 365, Short.MAX_VALUE))
-                .addContainerGap(32, Short.MAX_VALUE))
-        );
-        panelTarjetaLayout.setVerticalGroup(
-            panelTarjetaLayout.createParallelGroup(GroupLayout.Alignment.LEADING)
-            .addGroup(panelTarjetaLayout.createSequentialGroup()
-                .addGap(28, 28, 28)
-                .addGroup(panelTarjetaLayout.createParallelGroup(GroupLayout.Alignment.CENTER)
-                    .addComponent(lblLogo, GroupLayout.PREFERRED_SIZE, 210, GroupLayout.PREFERRED_SIZE)
-                    .addGroup(panelTarjetaLayout.createSequentialGroup()
-                        .addComponent(lblTitulo)
-                        .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(lblSubtitulo)
-                        .addGap(18, 18, 18)
-                        .addComponent(lblUsuario)
-                        .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(txtUsuario, GroupLayout.PREFERRED_SIZE, 32, GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(lblContrasena)
-                        .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(txtContrasena, GroupLayout.PREFERRED_SIZE, 32, GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addGroup(panelTarjetaLayout.createParallelGroup(GroupLayout.Alignment.BASELINE)
-                            .addComponent(btnIngresar, GroupLayout.PREFERRED_SIZE, 36, GroupLayout.PREFERRED_SIZE)
-                            .addComponent(btnConsola, GroupLayout.PREFERRED_SIZE, 36, GroupLayout.PREFERRED_SIZE)
-                            .addComponent(btnSalir, GroupLayout.PREFERRED_SIZE, 36, GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(lblAyuda)))
-                .addContainerGap(28, Short.MAX_VALUE))
-        );
-
-        GroupLayout panelFondoLayout = new GroupLayout(panelFondo);
-        panelFondo.setLayout(panelFondoLayout);
-        panelFondoLayout.setHorizontalGroup(
-            panelFondoLayout.createParallelGroup(GroupLayout.Alignment.LEADING)
-            .addGroup(panelFondoLayout.createSequentialGroup()
-                .addGap(26, 26, 26)
-                .addComponent(panelTarjeta, GroupLayout.PREFERRED_SIZE, GroupLayout.DEFAULT_SIZE, GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(26, Short.MAX_VALUE))
-        );
-        panelFondoLayout.setVerticalGroup(
-            panelFondoLayout.createParallelGroup(GroupLayout.Alignment.LEADING)
-            .addGroup(panelFondoLayout.createSequentialGroup()
-                .addGap(26, 26, 26)
-                .addComponent(panelTarjeta, GroupLayout.PREFERRED_SIZE, GroupLayout.DEFAULT_SIZE, GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(26, Short.MAX_VALUE))
-        );
-
-        getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(panelFondo, BorderLayout.CENTER);
-        pack();
+    private void agregar(JPanel panel, JComponent componente) {
+        componente.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(componente);
     }
 }

@@ -7,9 +7,12 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class ConexionPostgresDatabase {
 
+    private static final Logger LOG = Logger.getLogger(ConexionPostgresDatabase.class.getName());
     private static ConexionPostgresDatabase instancia;
     private Connection conexion;
     private String url;
@@ -37,7 +40,7 @@ public class ConexionPostgresDatabase {
             this.password = prop.getProperty("db.password", "postgres");
             Class.forName("org.postgresql.Driver");
         } catch (IOException | ClassNotFoundException ex) {
-            System.err.println("[MobiliaHaus-Config] Error al cargar driver o config.properties: " + ex.getMessage());
+            LOG.log(Level.FINE, "Error al cargar la configuración de la conexión", ex);
         }
     }
 
@@ -62,7 +65,7 @@ public class ConexionPostgresDatabase {
                     conexion.close();
                 }
             } catch (SQLException ex) {
-                System.err.println("[MobiliaHaus-Config] Error al cerrar conexion: " + ex.getMessage());
+                LOG.log(Level.FINE, "Error al cerrar la conexión", ex);
             }
         }
     }
