@@ -581,6 +581,13 @@ public final class EstiloGUI {
                 d.setColor(color);
                 d.setStroke(new BasicStroke(1.55f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 switch (tipo) {
+                    case "eliminar" -> {
+                        trazo(d, 4, 6, 20, 6);
+                        trazo(d, 9, 6, 9, 3, 15, 3, 15, 6);
+                        trazo(d, 6, 6, 7, 21, 17, 21, 18, 6);
+                        trazo(d, 10, 10, 10, 17);
+                        trazo(d, 14, 10, 14, 17);
+                    }
                     case "buscar" -> { d.drawOval(3, 3, 12, 12); trazo(d, 13, 13, 21, 21); }
                     case "usuario", "clientes", "ajustes" -> {
                         d.drawOval(8, 3, 8, 8); d.drawArc(4, 13, 16, 13, 0, 180);

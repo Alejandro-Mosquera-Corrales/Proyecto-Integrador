@@ -1,6 +1,8 @@
 // Autor: Jahel Gutiérrez | Commit 6: Ventana Swing de Catalogo de Productos sin edicion directa de stock (RF-05, RF-06, RN-01)
 package com.uniajc.vista;
 
+import com.uniajc.dao.AdministracionDAO.Registro;
+
 import com.uniajc.controlador.ControladorInventario;
 import com.uniajc.modelo.EstadoProducto;
 import com.uniajc.modelo.Producto;
@@ -245,7 +247,8 @@ public class VentanaProductosGUI extends JFrame {
         JPanel panelCatalogo = new JPanel(new BorderLayout(0, 10));
         panelCatalogo.setOpaque(false);
         panelCatalogo.add(panelBusqueda, BorderLayout.NORTH);
-        panelCatalogo.add(resultados, BorderLayout.CENTER);
+        panelCatalogo.add(AccionesAdministradorGUI.conEliminar(resultados, usuario, tablaDatos,
+                Registro.PRODUCTO, () -> cargarProductos(txtBuscar.getText())), BorderLayout.CENTER);
 
         // Panel Formulario Derecho
         JPanel panelForm = new JPanel();

@@ -1,6 +1,8 @@
 // Autor: Jahel Gutiérrez | Commit 6: Ventana Swing de Administracion de Usuarios y Roles con SHA-256 (RF-02, RN-09, RNF-01)
 package com.uniajc.vista;
 
+import com.uniajc.dao.AdministracionDAO.Registro;
+
 import com.uniajc.controlador.ControladorAuth;
 import com.uniajc.modelo.EstadoUsuario;
 import com.uniajc.modelo.Rol;
@@ -301,11 +303,25 @@ public class VentanaUsuariosGUI extends JFrame {
         lblSeleccion = new JLabel("");
         lblSeleccion.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
-        panelCentro.add(new JScrollPane(tablaUsuarios), BorderLayout.CENTER);
+        panelCentro.add(AccionesAdministradorGUI.conEliminar(new JScrollPane(tablaUsuarios),
+                usuarioActual, tablaUsuarios, Registro.USUARIO, () -> { limpiar(); cargarUsuarios(); }),
+                BorderLayout.CENTER);
         panelCentro.add(panelForm, BorderLayout.EAST);
         panelCentro.add(lblSeleccion, BorderLayout.SOUTH);
 
-        panelFondo.add(panelCentro, BorderLayout.CENTER);
+        if (AccionesAdministradorGUI.disponible(usuarioActual)) {
+            JTabbedPane pestanas = new JTabbedPane();
+            EstiloGUI.prepararPestanas(pestanas);
+            pestanas.addTab("Usuarios", panelCentro);
+            pestanas.addTab("Roles", new PanelRolesGUI(usuarioActual, ctrlAuth, () -> {
+                limpiar();
+                cargarRoles();
+                cargarUsuarios();
+            }));
+            panelFondo.add(pestanas, BorderLayout.CENTER);
+        } else {
+            panelFondo.add(panelCentro, BorderLayout.CENTER);
+        }
         setContentPane(panelFondo);
     }
 

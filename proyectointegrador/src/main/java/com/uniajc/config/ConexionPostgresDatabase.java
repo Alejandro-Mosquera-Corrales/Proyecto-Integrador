@@ -53,9 +53,13 @@ public class ConexionPostgresDatabase {
 
     public Connection getConexion() throws SQLException {
         if (conexion == null || conexion.isClosed()) {
-            conexion = DriverManager.getConnection(this.url, this.user, this.password);
+            conexion = abrirConexion();
         }
         return conexion;
+    }
+
+    public Connection abrirConexion() throws SQLException {
+        return DriverManager.getConnection(url, user, password);
     }
 
     public void cerrarConexion() {

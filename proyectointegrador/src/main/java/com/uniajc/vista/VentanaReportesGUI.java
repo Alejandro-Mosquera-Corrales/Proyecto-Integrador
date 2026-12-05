@@ -1,6 +1,8 @@
 // Autor: Jahel Gutiérrez | Commit 6: Ventana Swing de Reportes Ejecutivos y Auditoria usando Controladores MVC
 package com.uniajc.vista;
 
+import com.uniajc.dao.AdministracionDAO.Registro;
+
 import com.uniajc.controlador.ControladorCliente;
 import com.uniajc.controlador.ControladorEntrega;
 import com.uniajc.controlador.ControladorInventario;
@@ -198,8 +200,10 @@ public class VentanaReportesGUI extends JFrame {
 
         JPanel panelTablas = new JPanel(new GridLayout(1, 2, 14, 0));
         panelTablas.setOpaque(false);
-        panelTablas.add(sp1);
-        panelTablas.add(sp2);
+        panelTablas.add(AccionesAdministradorGUI.conEliminar(sp1, usuario, tablaStockBajo,
+                Registro.PRODUCTO, this::actualizarReportes));
+        panelTablas.add(AccionesAdministradorGUI.conEliminar(sp2, usuario, tablaVentas,
+                Registro.VENTA, this::actualizarReportes));
 
         panelCentro.add(panelTablas, BorderLayout.CENTER);
         panelFondo.add(panelCentro, BorderLayout.CENTER);

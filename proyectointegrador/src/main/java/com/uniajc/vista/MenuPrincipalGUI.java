@@ -6,6 +6,10 @@ import com.uniajc.modelo.Usuario;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.HashSet;
+import java.util.Set;
 
 public class MenuPrincipalGUI extends JFrame {
 
@@ -16,6 +20,7 @@ public class MenuPrincipalGUI extends JFrame {
     private final ControladorProveedor ctrlProveedor;
     private final ControladorVenta ctrlVenta;
     private final ControladorEntrega ctrlEntrega;
+    private final Set<JFrame> ventanas = new HashSet<>();
 
     private JButton btnProductos;
     private JButton btnInventario;
@@ -95,6 +100,17 @@ public class MenuPrincipalGUI extends JFrame {
         JOptionPane.showMessageDialog(this, msg, "Ayuda", JOptionPane.INFORMATION_MESSAGE);
     }
 
+    private void abrirModulo(JFrame ventana) {
+        ventanas.add(ventana);
+        ventana.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                ventanas.remove(ventana);
+            }
+        });
+        ventana.setVisible(true);
+    }
+
     private void initComponents() {
         btnProductos = new JButton("<html>Productos<br>(Catálogo)</html>");
         btnInventario = new JButton("<html>Inventario y<br>Kardex</html>");
@@ -108,16 +124,17 @@ public class MenuPrincipalGUI extends JFrame {
         btnCerrarSesion = new JButton("Cerrar sesión");
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 
-        btnProductos.addActionListener(e -> new VentanaProductosGUI(usuario, ctrlInventario).setVisible(true));
-        btnInventario.addActionListener(e -> new VentanaInventarioGUI(usuario, ctrlInventario, ctrlProveedor).setVisible(true));
-        btnClientes.addActionListener(e -> new VentanaClientesGUI(usuario, ctrlCliente).setVisible(true));
-        btnProveedores.addActionListener(e -> new VentanaProveedoresGUI(usuario, ctrlProveedor).setVisible(true));
-        btnVentas.addActionListener(e -> new VentanaVentasGUI(usuario, ctrlVenta, ctrlCliente, ctrlInventario).setVisible(true));
-        btnEntregas.addActionListener(e -> new VentanaEntregasGUI(usuario, ctrlEntrega, ctrlAuth).setVisible(true));
-        btnUsuarios.addActionListener(e -> new VentanaUsuariosGUI(usuario, ctrlAuth).setVisible(true));
-        btnReportes.addActionListener(e -> new VentanaReportesGUI(usuario, ctrlVenta, ctrlInventario, ctrlCliente, ctrlEntrega).setVisible(true));
+        btnProductos.addActionListener(e -> abrirModulo(new VentanaProductosGUI(usuario, ctrlInventario)));
+        btnInventario.addActionListener(e -> abrirModulo(new VentanaInventarioGUI(usuario, ctrlInventario, ctrlProveedor)));
+        btnClientes.addActionListener(e -> abrirModulo(new VentanaClientesGUI(usuario, ctrlCliente)));
+        btnProveedores.addActionListener(e -> abrirModulo(new VentanaProveedoresGUI(usuario, ctrlProveedor)));
+        btnVentas.addActionListener(e -> abrirModulo(new VentanaVentasGUI(usuario, ctrlVenta, ctrlCliente, ctrlInventario)));
+        btnEntregas.addActionListener(e -> abrirModulo(new VentanaEntregasGUI(usuario, ctrlEntrega, ctrlAuth)));
+        btnUsuarios.addActionListener(e -> abrirModulo(new VentanaUsuariosGUI(usuario, ctrlAuth)));
+        btnReportes.addActionListener(e -> abrirModulo(new VentanaReportesGUI(usuario, ctrlVenta, ctrlInventario, ctrlCliente, ctrlEntrega)));
         btnAyuda.addActionListener(e -> mostrarAyuda());
         btnCerrarSesion.addActionListener(e -> {
+            for (JFrame ventana : Set.copyOf(ventanas)) ventana.dispose();
             ctrlAuth.cerrarSesion();
             new LoginGUI(ctrlAuth).setVisible(true);
             dispose();
